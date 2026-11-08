@@ -1,4 +1,4 @@
-# Comparador SMALIRIS × MobSF 1.0.1
+# Comparador SMALIRIS × MobSF 1.2.0
 
 Comparador experimental para associar relatórios pelo SHA-256, normalizar
 categorias equivalentes e registrar concordâncias, divergências e recursos que
@@ -7,8 +7,8 @@ não são comparáveis entre as ferramentas.
 Esta revisão mantém a linha 1.0 e corrige a normalização usada nos experimentos:
 
 - lê `debuggable` também a partir dos achados do Manifest;
-- calcula o padrão efetivo de `usesCleartextTraffic` pelo `targetSdk` quando o
-  atributo não estiver declarado;
+- não infere `usesCleartextTraffic` pelo `targetSdk` (desde a 1.1.0): cada
+  ferramenta é avaliada pelo que informa;
 - lê o score do MobSF em `appsec.security_score`;
 - separa componentes efetivamente exportados dos explicitamente exportados;
 - compara componentes exportados pelos nomes normalizados, usando quantidade
@@ -66,6 +66,34 @@ python .\compare_results.py `
     --mobsf ".\resultados_mobsf" `
     --output ".\comparacao"
 ```
+
+## Regra das categorias de código (`--regra-codigo`)
+
+| Regra | SMALIRIS positiva em SQL / WebView / comando quando… |
+|---|---|
+| `fluxo_confirmado` (padrão) | há fluxo de dados confirmado até o destino sensível da categoria (`CONFIRMED-SINK`). |
+| `alcance_estatico` | um candidato `RISK-CODE-001` (componente exportado alcança a operação pelo grafo de chamadas) contribui para o candidato e a operação da categoria está entre as evidências `sensitive_operation` (`STATIC-REACH-SINK`). Coocorrência isolada e contexto de deep link não contam. |
+
+A regra do MobSF é a mesma nas duas opções. A regra usada fica em
+`summary.regra_codigo_smaliris` do `comparison_report.json`.
+
+Ablação sem fluxo de dados:
+
+```powershell
+.\run_corpus.ps1 -SemFluxoDados          # grava em output_sem_fluxo
+.\comparador\run_comparison.ps1 -PastaSmaliris .\output_sem_fluxo `
+    -PastaMobSF .\resultados_mobsf -PastaSaida .\comparacao_sem_fluxo `
+    -Gabarito .\comparador\ground_truth.json -RegraCodigo alcance_estatico
+```
+
+## Scripts auxiliares
+
+- `extrair_target_sdk.py`: gera `target_sdk.csv` (`sha256;arquivo;min_sdk;target_sdk`)
+  a partir dos `manifest_analysis.json` e avisa quando falta o valor.
+- `verificar_equivalencia.py`: compara as classificações de dois
+  `comparison_report.json` (as decisões rotuladas e todas as linhas).
+- `estatistica_smaliris.py`: métricas com IC 95% por bootstrap, McNemar exato,
+  correção de Holm e estratificação por `targetSdk`.
 
 ## Saídas
 

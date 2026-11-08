@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "catalog_version": "1.1.0",
+  "catalog_version": "1.3.0",
   "description": "Categorias normalizadas para comparação experimental entre SMALIRIS e MobSF.",
   "mobsf_severity_mapping": {
     "high": "high",
@@ -109,7 +109,8 @@
       "smaliris_supported": true,
       "mobsf_supported": true,
       "comparable": true,
-      "smaliris_patterns": ["SQLiteDatabase", "SQL.*external-tainted", "RISK-FLOW.*SQL"],
+      "smaliris_patterns": ["CONFIRMED-SINK:SQLiteDatabase\\.(rawQuery|execSQL|query|insert|update|delete|replace)"],
+      "smaliris_patterns_alcance_estatico": ["STATIC-REACH-SINK:SQLiteDatabase\\.(rawQuery|execSQL|query|insert|update|delete|replace)"],
       "mobsf_patterns": ["SQL Injection", "raw SQL query", "SQLiteDatabase.*execSQL"]
     },
     {
@@ -120,7 +121,8 @@
       "smaliris_supported": true,
       "mobsf_supported": true,
       "comparable": true,
-      "smaliris_patterns": ["WebView\\.loadUrl", "RISK-FLOW.*WebView"],
+      "smaliris_patterns": ["CONFIRMED-SINK:WebView\\.(loadUrl|postUrl|loadDataWithBaseURL)"],
+      "smaliris_patterns_alcance_estatico": ["STATIC-REACH-SINK:WebView\\.(loadUrl|postUrl|loadDataWithBaseURL)"],
       "mobsf_patterns": ["WebView.*loadUrl", "untrusted.*WebView", "WebView.*untrusted"]
     },
     {
@@ -131,7 +133,8 @@
       "smaliris_supported": true,
       "mobsf_supported": true,
       "comparable": true,
-      "smaliris_patterns": ["Runtime\\.exec", "ProcessBuilder", "RISK-FLOW.*exec"],
+      "smaliris_patterns": ["CONFIRMED-SINK:(Runtime\\.exec|ProcessBuilder\\.start)"],
+      "smaliris_patterns_alcance_estatico": ["STATIC-REACH-SINK:(Runtime\\.exec|ProcessBuilder\\.start)"],
       "mobsf_patterns": ["Runtime\\.exec", "ProcessBuilder", "OS command", "command execution"]
     },
     {

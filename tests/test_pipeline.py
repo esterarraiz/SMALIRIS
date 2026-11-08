@@ -155,7 +155,7 @@ class AnalysisPipelineTests(unittest.TestCase):
             saved_report = json.loads(
                 result.report_path.read_text(encoding="utf-8")
             )
-            self.assertEqual(saved_report["schema_version"], "2.0")
+            self.assertEqual(saved_report["schema_version"], "2.1")
             self.assertEqual(
                 saved_report["api_catalog"]["catalog_version"],
                 "1.0.0",
@@ -176,8 +176,8 @@ class AnalysisPipelineTests(unittest.TestCase):
             )
             self.assertEqual(
                 saved_report["code_analysis_summary"]
-                ["prioritized_entry_points"][0]["method"],
-                "onStartCommand",
+                ["prioritized_entry_points"],
+                [],
             )
             self.assertFalse(
                 saved_report["risk_analysis"]
@@ -217,7 +217,7 @@ class AnalysisPipelineTests(unittest.TestCase):
             self.assertIn("Relatório de análise estática", html_report)
             self.assertIn("SMALIRIS", html_report)
             self.assertIn("RISK-FLOW-001", html_report)
-            self.assertEqual(saved_report["tool"]["version"], "1.0.0")
+            self.assertEqual(saved_report["tool"]["version"], "1.1.0")
             self.assertEqual(
                 saved_report["reproducibility"]["apk_sha256"],
                 hashlib.sha256(apk_content).hexdigest(),
@@ -236,6 +236,80 @@ class AnalysisPipelineTests(unittest.TestCase):
             )
             self.assertEqual(summary["code_input_source_count"], 2)
             self.assertEqual(summary["code_interface_source_count"], 0)
+            self.assertEqual(
+                saved_report["configuracao"],
+                {"fluxo_dados": True, "max_call_depth": 7},
+            )
+            self.assertTrue(
+                saved_report["reproducibility"]["configuration"]["data_flow"]
+            )
+            validate_report(saved_report)
+
+    def test_without_data_flow_keeps_static_reachability_candidates(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            decompiled_dir = Path(directory)
+            (decompiled_dir / "AndroidManifest.xml").write_text(
+                FIXTURE.read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+            apk_path = decompiled_dir / "AndroGoat.apk"
+            apk_path.write_bytes(b"ablation-test-apk")
+            service = (
+                decompiled_dir
+                / "smali"
+                / "owasp"
+                / "sat"
+                / "agoat"
+                / "DownloadInvoiceService.smali"
+            )
+            service.parent.mkdir(parents=True)
+            service.write_text(
+                """.class public Lowasp/sat/agoat/DownloadInvoiceService;
+.method public onStartCommand(Landroid/content/Intent;II)I
+    .locals 1
+    invoke-virtual {p1, v0}, Landroid/content/Intent;->getStringExtra(Ljava/lang/String;)Ljava/lang/String;
+    invoke-virtual {p0, p1}, Landroid/app/Service;->startActivity(Landroid/content/Intent;)V
+    const/4 v0, 0x1
+    return v0
+.end method
+""",
+                encoding="utf-8",
+            )
+
+            pipeline = AnalysisPipeline.__new__(AnalysisPipeline)
+            pipeline.reverse_engineer = FakeReverseEngineer(decompiled_dir)
+            pipeline.max_call_depth = 7
+            pipeline.catalog_path = None
+            pipeline.data_flow = False
+            result = pipeline.analyze_apk(apk_path)
+            saved_report = json.loads(
+                result.report_path.read_text(encoding="utf-8")
+            )
+
+            self.assertEqual(
+                saved_report["configuracao"],
+                {"fluxo_dados": False, "max_call_depth": 7},
+            )
+            self.assertFalse(
+                saved_report["reproducibility"]["configuration"]["data_flow"]
+            )
+            self.assertEqual(saved_report["data_flow_analysis"]["status"], "disabled")
+            self.assertEqual(saved_report["data_flow_analysis"]["ipc_transitions"], [])
+            summary = saved_report["summary"]
+            self.assertEqual(summary["data_flow_confirmed_count"], 0)
+            self.assertEqual(summary["data_flow_component_count"], 0)
+            # Grafo de chamadas e catálogo permanecem iguais.
+            self.assertEqual(summary["code_analyzed_count"], 1)
+            self.assertEqual(summary["code_sensitive_operation_count"], 1)
+            self.assertEqual(summary["max_call_depth"], 7)
+
+            candidates = saved_report["risk_analysis"]["candidates"]
+            self.assertEqual(len(candidates), 1)
+            candidate = candidates[0]
+            self.assertNotEqual(candidate["correlation_basis"], "confirmed-data-flow")
+            self.assertEqual(candidate.get("confirmed_flow_count", 0), 0)
+            self.assertEqual(candidate["data_flow_status"], "not-analyzed")
+            self.assertIn("RISK-CODE-001", candidate["contributing_rule_ids"])
             validate_report(saved_report)
 
     def test_repeated_analysis_is_equivalent_except_for_durations(self) -> None:

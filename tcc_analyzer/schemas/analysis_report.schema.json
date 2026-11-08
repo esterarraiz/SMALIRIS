@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://smaliris.local/schemas/analysis-report-2.0.json",
+  "$id": "https://smaliris.local/schemas/analysis-report-2.1.json",
   "title": "SMALIRIS Analysis Report",
   "type": "object",
   "required": [
@@ -8,6 +8,7 @@
     "report_schema",
     "tool",
     "reproducibility",
+    "configuracao",
     "apk_path",
     "manifest_path",
     "package",
@@ -23,13 +24,13 @@
     "reports"
   ],
   "properties": {
-    "schema_version": {"const": "2.0"},
+    "schema_version": {"const": "2.1"},
     "report_schema": {
       "type": "object",
       "required": ["name", "version", "file"],
       "properties": {
         "name": {"const": "smaliris-analysis-report"},
-        "version": {"const": "2.0"},
+        "version": {"const": "2.1"},
         "file": {"type": "string"}
       }
     },
@@ -70,6 +71,14 @@
         "analysis_duration_seconds": {"type": "number", "minimum": 0},
         "truncated_call_count": {"type": "integer", "minimum": 0},
         "configuration": {"type": "object"}
+      }
+    },
+    "configuracao": {
+      "type": "object",
+      "required": ["fluxo_dados", "max_call_depth"],
+      "properties": {
+        "fluxo_dados": {"type": "boolean"},
+        "max_call_depth": {"type": "integer", "minimum": 0}
       }
     },
     "apk_path": {"type": "string"},

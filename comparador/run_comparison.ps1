@@ -2,7 +2,11 @@ param(
     [string]$PastaSmaliris = "",
     [string]$PastaMobSF = ".\resultados_mobsf",
     [string]$PastaSaida = ".\comparacao",
-    [string]$Gabarito = ""
+    [string]$Gabarito = "",
+    # Regra da SMALIRIS nas categorias de codigo: fluxo_confirmado (padrao)
+    # ou alcance_estatico (para a ablacao sem fluxo de dados).
+    [ValidateSet("fluxo_confirmado", "alcance_estatico")]
+    [string]$RegraCodigo = "fluxo_confirmado"
 )
 
 $ErrorActionPreference = "Stop"
@@ -44,7 +48,8 @@ $argumentos = @(
     "--smaliris", $PastaSmaliris,
     "--mobsf", $PastaMobSF,
     "--output", $PastaSaida,
-    "--catalog", $catalogo
+    "--catalog", $catalogo,
+    "--regra-codigo", $RegraCodigo
 )
 
 if ($Gabarito) {
@@ -54,6 +59,7 @@ if ($Gabarito) {
 Write-Host "[+] Resultados SMALIRIS: $PastaSmaliris"
 Write-Host "[+] Resultados MobSF: $PastaMobSF"
 Write-Host "[+] Saida: $PastaSaida"
+Write-Host "[+] Regra de codigo (SMALIRIS): $RegraCodigo"
 Write-Host ""
 
 & python @argumentos

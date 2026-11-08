@@ -1,4 +1,3 @@
-
 # ==============================
 # Python
 # ==============================
@@ -12,6 +11,9 @@ __pycache__/
 .venv/
 venv/
 env/
+*.egg-info/
+build/
+dist/
 
 # ==============================
 # Configurações locais
@@ -23,23 +25,41 @@ config.toml
 *.local.toml
 
 # ==============================
-# APKs e corpus
+# APKs e corpus (distribuídos fora do repositório;
+# os SHA-256 estão no README e na Tabela 1 do TCC)
 # ==============================
 *.apk
 *.apks
 *.aab
 *.dex
-
-corpus/apps_reais/
-corpus/apps_vulneraveis/
-corpus/droidbench/
+Corpus/
+corpus/
 
 # ==============================
-# Resultados e arquivos gerados
+# Saídas brutas das ferramentas
+# (publicadas como anexos da Release do GitHub)
 # ==============================
 logs/
+logs_*/
 output/
+output_*/
 resultados_mobsf/
+
+# ==============================
+# Backups e execuções intermediárias
+# (somente cópias versionadas: *_v1, *_v1.0.0, *_v1.0.1...)
+# Os resultados finais SOBEM: execucoes_corpus.csv,
+# execucoes_corpus_sem_fluxo.csv, comparacao_completa/,
+# comparacao_sem_fluxo/, resultados_estatistica/ e target_sdk.csv
+# ==============================
+comparacao_com_gabarito/
+comparacao_com_gabarito_v*/
+execucoes_corpus_v*.csv
+output_v*/
+*_incompleto/
+*.zip
+*.rar
+*.7z
 
 # ==============================
 # Arquivos temporários
@@ -54,5 +74,6 @@ resultados_mobsf/
 # ==============================
 .DS_Store
 Thumbs.db
+desktop.ini
 .vscode/
 .idea/

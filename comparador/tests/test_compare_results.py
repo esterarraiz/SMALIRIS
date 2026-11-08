@@ -49,6 +49,8 @@ def smaliris_report() -> dict:
                     "reasons": ["Fluxo externo confirmado"],
                     "sensitive_apis": ["Runtime.exec"],
                     "critical_argument_classification": "external-tainted",
+                    "correlation_basis": "confirmed-data-flow",
+                    "confirmed_flow_count": 1,
                 }
             ]
         },
@@ -238,7 +240,7 @@ class ComparatorTests(unittest.TestCase):
         self.assertEqual(row["somente_smaliris_componentes"], ["com.example.app.firstactivity"])
         self.assertEqual(row["somente_mobsf_componentes"], ["com.example.app.secondactivity"])
 
-    def test_smaliris_cleartext_default_uses_target_sdk(self) -> None:
+    def test_smaliris_cleartext_is_not_inferred_from_target_sdk(self) -> None:
         report = smaliris_report()
         report["application"]["uses_cleartext_traffic"] = None
         report["sdk"] = {"target": 26}
@@ -246,10 +248,129 @@ class ComparatorTests(unittest.TestCase):
             "smaliris", Path("manifest_analysis.json"), report, {}, SHA, "example.apk", "test"
         )
         normalized = comparator.normalize_smaliris(record)
-        self.assertTrue(normalized["facts"]["cleartext_traffic"])
-        report["sdk"]["target"] = 34
-        normalized = comparator.normalize_smaliris(record)
         self.assertFalse(normalized["facts"]["cleartext_traffic"])
+        self.assertEqual(normalized["facts"]["cleartext_traffic_source"], "not-reported")
+        report["application"]["uses_cleartext_traffic"] = "true"
+        normalized = comparator.normalize_smaliris(record)
+        self.assertTrue(normalized["facts"]["cleartext_traffic"])
+
+    def _sql_value(self, candidate: dict, code_rule: str = "fluxo_confirmado") -> bool:
+        report = smaliris_report()
+        report["risk_analysis"]["candidates"] = [candidate]
+        record = comparator.ReportFile(
+            "smaliris", Path("manifest_analysis.json"), report, {}, SHA, "example.apk", "test"
+        )
+        normalized = comparator.normalize_smaliris(record, code_rule)
+        catalog = json.loads(
+            (Path(comparator.__file__).parent / "comparison_catalog.json").read_text(encoding="utf-8")
+        )
+        category = next(c for c in catalog["categories"] if c["id"] == "SQL_INJECTION_RISK")
+        value, _ = comparator.category_value(normalized, category, "smaliris")
+        return value
+
+    @staticmethod
+    def _static_candidate(rule_id: str, contributing: list[str], basis: str) -> dict:
+        return {
+            "rule_id": rule_id,
+            "title": "Candidato sem fluxo confirmado",
+            "reasons": ["Operações alcançáveis: SQLiteDatabase.query."],
+            "correlation_basis": basis,
+            "contributing_rule_ids": contributing,
+            "critical_argument_classification": "unknown",
+            "evidence": [
+                {"category": "external_source", "api": "Intent.getStringExtra"},
+                {"category": "sensitive_operation", "api": "SQLiteDatabase.query"},
+            ],
+        }
+
+    def test_static_rule_counts_static_reachability_candidate(self) -> None:
+        candidate = self._static_candidate("RISK-CODE-001", ["RISK-CODE-001"], "static-reachability")
+        self.assertTrue(self._sql_value(candidate, "alcance_estatico"))
+        # A regra padrão continua exigindo fluxo confirmado.
+        self.assertFalse(self._sql_value(candidate, "fluxo_confirmado"))
+
+    def test_static_rule_counts_consolidated_candidate_with_static_contribution(self) -> None:
+        candidate = self._static_candidate(
+            "RISK-URI-001", ["RISK-URI-001", "RISK-CODE-001"], "uri-context"
+        )
+        self.assertTrue(self._sql_value(candidate, "alcance_estatico"))
+
+    def test_static_rule_ignores_loose_co_occurrence(self) -> None:
+        candidate = self._static_candidate(
+            "RISK-FLOW-001", ["RISK-FLOW-001"], "source-sink-co-occurrence"
+        )
+        self.assertFalse(self._sql_value(candidate, "alcance_estatico"))
+
+    def test_static_rule_ignores_deep_link_context_only(self) -> None:
+        candidate = self._static_candidate("RISK-URI-001", ["RISK-URI-001"], "uri-context")
+        self.assertFalse(self._sql_value(candidate, "alcance_estatico"))
+
+    def test_static_rule_requires_sensitive_operation_of_category(self) -> None:
+        candidate = self._static_candidate("RISK-CODE-001", ["RISK-CODE-001"], "static-reachability")
+        candidate["evidence"] = [
+            {"category": "external_source", "api": "SQLiteDatabase.query"},
+            {"category": "sensitive_operation", "api": "File.delete"},
+        ]
+        self.assertFalse(self._sql_value(candidate, "alcance_estatico"))
+
+    def test_invalid_code_rule_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            comparator.run_comparison(
+                self.smaliris,
+                self.mobsf,
+                self.output,
+                Path(comparator.__file__).with_name("comparison_catalog.json"),
+                None,
+                "qualquer",
+            )
+
+    def test_summary_records_code_rule_and_mobsf_is_unchanged(self) -> None:
+        catalog = Path(comparator.__file__).with_name("comparison_catalog.json")
+        default = comparator.run_comparison(self.smaliris, self.mobsf, self.output, catalog)
+        self.assertEqual(default["summary"]["regra_codigo_smaliris"], "fluxo_confirmado")
+        self.assertEqual(default["summary"]["comparator_version"], comparator.COMPARATOR_VERSION)
+        static = comparator.run_comparison(
+            self.smaliris, self.mobsf, self.root / "static", catalog, None, "alcance_estatico"
+        )
+        self.assertEqual(static["summary"]["regra_codigo_smaliris"], "alcance_estatico")
+        self.assertEqual(
+            [(row["categoria_id"], row["mobsf_valor"]) for row in default["comparisons"]],
+            [(row["categoria_id"], row["mobsf_valor"]) for row in static["comparisons"]],
+        )
+
+    def test_warns_when_reports_without_data_flow_use_confirmed_flow_rule(self) -> None:
+        report = smaliris_report()
+        report["configuracao"] = {"fluxo_dados": False, "max_call_depth": 7}
+        write_json(
+            self.smaliris / "apps_vulneraveis" / "example" / "manifest_analysis.json",
+            report,
+        )
+        result = self.run_comparison()
+        self.assertEqual(result["summary"]["smaliris_fluxo_dados"], {"false": 1})
+        self.assertTrue(any("sem fluxo de dados" in item for item in result["summary"]["warnings"]))
+
+    def test_unconfirmed_candidate_mentioning_sql_is_not_positive(self) -> None:
+        candidate = {
+            "rule_id": "RISK-CODE-001",
+            "title": "Componente exportado alcança operação sem proteção identificada",
+            "reasons": ["Operações alcançáveis: SQLiteDatabase.insert, SQLiteDatabase.query."],
+            "reachable_sensitive_apis": ["SQLiteDatabase.insert", "SQLiteDatabase.query"],
+            "correlation_basis": "static-reachability",
+            "critical_argument_classification": "unknown",
+        }
+        self.assertFalse(self._sql_value(candidate))
+
+    def test_confirmed_flow_to_sql_is_positive(self) -> None:
+        candidate = {
+            "rule_id": "RISK-FLOW-001",
+            "title": "Dado externo alcança operação sensível",
+            "sensitive_apis": ["SQLiteDatabase.rawQuery"],
+            "reachable_sensitive_apis": ["SQLiteDatabase.rawQuery", "WebView.loadUrl"],
+            "correlation_basis": "confirmed-data-flow",
+            "confirmed_flow_count": 1,
+            "critical_argument_classification": "external-tainted",
+        }
+        self.assertTrue(self._sql_value(candidate))
 
     def test_mobsf_reads_manifest_finding_and_nested_security_score(self) -> None:
         report = mobsf_report()
@@ -280,6 +401,8 @@ class ComparatorTests(unittest.TestCase):
                 "severity": "high",
                 "reasons": ["Runtime.exec com dado externo"],
                 "sensitive_apis": ["Runtime.exec"],
+                "correlation_basis": "confirmed-data-flow",
+                "confirmed_flow_count": 1,
             }
         )
         write_json(

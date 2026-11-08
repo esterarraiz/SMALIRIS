@@ -155,7 +155,7 @@ class CodeAnalyzerTests(unittest.TestCase):
         evidence = entry_point["evidence"]
         apis = {item["api"] for item in evidence}
 
-        self.assertEqual(entry_point["analysis_priority"], 1)
+        self.assertIsNone(entry_point["analysis_priority"])
         self.assertEqual(entry_point["evidence_count"], 23)
         self.assertEqual(entry_point["evidence_summary"]["external_source_count"], 7)
         self.assertEqual(
@@ -272,11 +272,11 @@ class CodeAnalyzerTests(unittest.TestCase):
 
     def test_applies_requested_androgoat_priority(self) -> None:
         expected = [
-            ("owasp.sat.agoat.DownloadInvoiceService", "onStartCommand", 1),
-            ("owasp.sat.agoat.DownloadInvoiceService", "onBind", 2),
-            ("owasp.sat.agoat.AccessControl1ViewActivity", "onCreate", 3),
-            ("owasp.sat.agoat.ShowDataReceiver", "onReceive", 4),
-            ("owasp.sat.agoat.SplashActivity", "onCreate", 5),
+            ("owasp.sat.agoat.DownloadInvoiceService", "onStartCommand", None),
+            ("owasp.sat.agoat.DownloadInvoiceService", "onBind", None),
+            ("owasp.sat.agoat.AccessControl1ViewActivity", "onCreate", None),
+            ("owasp.sat.agoat.ShowDataReceiver", "onReceive", None),
+            ("owasp.sat.agoat.SplashActivity", "onCreate", None),
         ]
 
         for component, method, priority in expected:

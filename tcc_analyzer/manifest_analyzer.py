@@ -170,7 +170,7 @@ class ManifestAnalyzer:
                     )
 
         return {
-            "schema_version": "2.0",
+            "schema_version": "2.1",
             "manifest_path": str(self.manifest_path),
             "package": self.package,
             "sdk": {

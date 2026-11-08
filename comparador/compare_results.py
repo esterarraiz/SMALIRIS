@@ -21,7 +21,34 @@ from pathlib import Path, PureWindowsPath
 from typing import Any, Iterable
 
 
-COMPARATOR_VERSION = "1.0.1"
+COMPARATOR_VERSION = "1.2.0"
+# Regra usada para classificar a SMALIRIS nas categorias de código
+# (SQL_INJECTION_RISK, WEBVIEW_UNTRUSTED_URL, COMMAND_EXECUTION).
+#   fluxo_confirmado: positivo apenas com fluxo de dados confirmado até o
+#                     destino sensível (marcador CONFIRMED-SINK). Padrão.
+#   alcance_estatico: positivo quando um candidato RISK-CODE-001 (componente
+#                     exportado alcança a operação pelo grafo de chamadas)
+#                     contribui para o candidato (marcador STATIC-REACH-SINK).
+#                     Coocorrência isolada (RISK-FLOW-001 sem fluxo) e contexto
+#                     de deep link (RISK-URI-001) não contam.
+# A regra do MobSF não depende desta opção.
+CODE_RULE_CONFIRMED_FLOW = "fluxo_confirmado"
+CODE_RULE_STATIC_REACHABILITY = "alcance_estatico"
+CODE_RULES = (CODE_RULE_CONFIRMED_FLOW, CODE_RULE_STATIC_REACHABILITY)
+DEFAULT_CODE_RULE = CODE_RULE_CONFIRMED_FLOW
+STATIC_REACHABILITY_RULE_ID = "RISK-CODE-001"
+CODE_RULE_DESCRIPTIONS = {
+    CODE_RULE_CONFIRMED_FLOW: (
+        "SMALIRIS positiva nas categorias de código apenas com fluxo de dados "
+        "confirmado até o destino sensível (CONFIRMED-SINK)."
+    ),
+    CODE_RULE_STATIC_REACHABILITY: (
+        "SMALIRIS positiva nas categorias de código quando um candidato "
+        "RISK-CODE-001 (alcance estático a partir de entry point exportado) "
+        "alcança o destino sensível (STATIC-REACH-SINK); coocorrência isolada "
+        "e contexto de deep link não contam."
+    ),
+}
 DEFAULT_CATALOG = Path(__file__).with_name("comparison_catalog.json")
 SEVERITIES = ("high", "medium", "low", "info")
 COMPONENT_TYPES = ("activity", "service", "receiver", "provider")
@@ -378,7 +405,40 @@ def iter_mobsf_findings(report: dict[str, Any], severity_mapping: dict[str, str]
     return findings
 
 
-def iter_smaliris_findings(report: dict[str, Any]) -> list[dict[str, Any]]:
+def static_reachability_sinks(item: dict[str, Any]) -> list[str]:
+    """APIs sensíveis alcançadas por um candidato RISK-CODE-001.
+
+    A correlação da SMALIRIS consolida um candidato por entry point; quando o
+    alcance estático (RISK-CODE-001) participa, ele aparece em rule_id ou em
+    contributing_rule_ids. As operações alcançadas são as evidências de
+    categoria sensitive_operation do candidato consolidado (as fontes ficam em
+    external_source). Sem RISK-CODE-001, retorna lista vazia: coocorrência e
+    contexto de URI isolados não contam.
+    """
+    rule_ids = {str(item.get("rule_id") or "")}
+    rule_ids.update(str(value) for value in (item.get("contributing_rule_ids") or []))
+    if STATIC_REACHABILITY_RULE_ID not in rule_ids:
+        return []
+    apis = [
+        str(evidence.get("api"))
+        for evidence in (item.get("evidence") or [])
+        if isinstance(evidence, dict)
+        and evidence.get("category") == "sensitive_operation"
+        and evidence.get("api")
+    ]
+    if not apis:
+        apis = [
+            str(value)
+            for key in ("reachable_sensitive_apis", "sensitive_apis")
+            for value in (item.get(key) or [])
+        ]
+    return list(dict.fromkeys(apis))
+
+
+def iter_smaliris_findings(
+    report: dict[str, Any],
+    code_rule: str = DEFAULT_CODE_RULE,
+) -> list[dict[str, Any]]:
     findings: list[dict[str, Any]] = []
     for index, item in enumerate(report.get("findings") or [], start=1):
         if not isinstance(item, dict):
@@ -413,6 +473,22 @@ def iter_smaliris_findings(report: dict[str, Any]) -> list[dict[str, Any]]:
             for value in (item.get(key) or [])
         )
         classification = str(item.get("critical_argument_classification") or "")
+        # Apenas candidatos com fluxo de dados confirmado expõem seus destinos
+        # sensíveis ao catálogo (marcador CONFIRMED-SINK). Candidatos baseados em
+        # coocorrência, alcance ou contexto de URI não classificam categorias
+        # de código, pois a própria SMALIRIS não confirmou o fluxo.
+        confirmed_sinks = ""
+        if item.get("correlation_basis") == "confirmed-data-flow" or int(item.get("confirmed_flow_count") or 0) > 0:
+            confirmed_sinks = " ".join(
+                f"CONFIRMED-SINK:{value}" for value in (item.get("sensitive_apis") or [])
+            )
+        # Marcadores de alcance estático só são emitidos com a regra
+        # alcance_estatico, para não alterar a regra padrão.
+        static_sinks = ""
+        if code_rule == CODE_RULE_STATIC_REACHABILITY:
+            static_sinks = " ".join(
+                f"STATIC-REACH-SINK:{value}" for value in static_reachability_sinks(item)
+            )
         findings.append(
             {
                 "id": f"SMALIRIS-RISK-{index:04d}",
@@ -423,7 +499,9 @@ def iter_smaliris_findings(report: dict[str, Any]) -> list[dict[str, Any]]:
                 "severity": str(item.get("severity") or "info").lower(),
                 "raw_severity": str(item.get("severity") or "info").lower(),
                 "component": str(item.get("component") or ""),
-                "search_text": " ".join((rule_id, title, reasons, api_text, classification)),
+                "search_text": " ".join(
+                    (rule_id, title, reasons, api_text, classification, confirmed_sinks, static_sinks)
+                ),
             }
         )
     return findings
@@ -455,7 +533,9 @@ def smaliris_duration(report: dict[str, Any]) -> float | None:
     return (decompilation or 0.0) + (analysis or 0.0)
 
 
-def normalize_smaliris(record: ReportFile) -> dict[str, Any]:
+def normalize_smaliris(record: ReportFile, code_rule: str = DEFAULT_CODE_RULE) -> dict[str, Any]:
+    if code_rule not in CODE_RULES:
+        raise ValueError(f"Regra de código desconhecida: {code_rule!r} (use {', '.join(CODE_RULES)})")
     report = record.data
     package = str(report.get("package") or "")
     components = [item for item in (report.get("components") or []) if isinstance(item, dict)]
@@ -485,7 +565,7 @@ def normalize_smaliris(record: ReportFile) -> dict[str, Any]:
                         launcher_activities.add(name)
 
     summary = report.get("summary") or {}
-    findings = iter_smaliris_findings(report)
+    findings = iter_smaliris_findings(report, code_rule)
     severity_counts = Counter(item["severity"] for item in findings)
     browsable_count = first_present(summary.get("browsable_deep_link_count"), 0)
     debuggable = as_bool(nested_get(report, "application", "debuggable"))
@@ -495,13 +575,15 @@ def normalize_smaliris(record: ReportFile) -> dict[str, Any]:
             (r"^APP-DEBUG-001$", r"depura[cç][aã]o habilitada", r"debuggable\s*=\s*true"),
         )
     target_sdk = safe_int(nested_get(report, "sdk", "target"))
+    # Considera apenas o valor informado pela SMALIRIS. O comportamento padrão
+    # por targetSdkVersion não é inferido pelo comparador, pois o relatório do
+    # MobSF não informa essa versão e a inferência não poderia ser aplicada às
+    # duas ferramentas da mesma forma.
     cleartext = as_bool(nested_get(report, "application", "uses_cleartext_traffic"))
     cleartext_source = "manifest-explicit"
-    if cleartext is None and target_sdk is not None:
-        cleartext = target_sdk <= 27
-        cleartext_source = "android-default-by-target-sdk"
-    elif cleartext is None:
-        cleartext_source = "unknown"
+    if cleartext is None:
+        cleartext = False
+        cleartext_source = "not-reported"
     facts = {
         "debuggable": debuggable,
         "debuggable_source": "application-or-finding",
@@ -517,6 +599,7 @@ def normalize_smaliris(record: ReportFile) -> dict[str, Any]:
         "manifest_finding_count": len(report.get("findings") or []),
         "risk_candidate_count": int(summary.get("risk_candidate_count") or 0),
         "confirmed_flow_count": int(summary.get("data_flow_confirmed_count") or 0),
+        "data_flow_enabled": as_bool(nested_get(report, "configuracao", "fluxo_dados")),
     }
     for kind in COMPONENT_TYPES:
         facts[f"{kind}_count"] = totals[kind]
@@ -527,6 +610,7 @@ def normalize_smaliris(record: ReportFile) -> dict[str, Any]:
 
     return {
         "tool": "SMALIRIS",
+        "code_rule": code_rule,
         "tool_version": str(nested_get(report, "tool", "version") or nested_get(report, "reproducibility", "tool_version") or ""),
         "report_path": str(record.path),
         "sha256": record.sha256,
@@ -780,6 +864,12 @@ def finding_hits(normalized: dict[str, Any] | None, category: dict[str, Any], to
     if normalized is None:
         return []
     patterns = category.get(f"{tool}_patterns") or []
+    if (
+        tool == "smaliris"
+        and normalized.get("code_rule") == CODE_RULE_STATIC_REACHABILITY
+        and "smaliris_patterns_alcance_estatico" in category
+    ):
+        patterns = category.get("smaliris_patterns_alcance_estatico") or []
     if not patterns:
         return []
     compiled = [re.compile(pattern, re.IGNORECASE | re.DOTALL) for pattern in patterns]
@@ -905,13 +995,14 @@ def evidence_text(items: list[dict[str, Any]], limit: int = 5) -> str:
 def make_comparison_rows(
     pairs: list[tuple[ReportFile | None, ReportFile | None, str]],
     catalog: dict[str, Any],
+    code_rule: str = DEFAULT_CODE_RULE,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     app_rows: list[dict[str, Any]] = []
     category_rows: list[dict[str, Any]] = []
     severity_mapping = catalog.get("mobsf_severity_mapping") or {}
 
     for sm_record, mb_record, match_method in pairs:
-        sm = normalize_smaliris(sm_record) if sm_record else None
+        sm = normalize_smaliris(sm_record, code_rule) if sm_record else None
         mb = normalize_mobsf(mb_record, severity_mapping) if mb_record else None
         sha256 = first_present(sm and sm.get("sha256"), mb and mb.get("sha256"), "")
         file_name = str(first_present(sm and sm.get("file_name"), mb and mb.get("file_name"), "") or "")
@@ -1280,7 +1371,7 @@ main{{max-width:1280px;margin:auto;padding:28px}}h1{{margin:0;color:var(--blue)}
 .cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}}.card,section{{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 5px 16px #053f8810}}
 .card strong{{display:block;font-size:28px;color:var(--blue)}}section{{margin-top:18px}}h2{{margin-top:0}}.table{{overflow:auto}}table{{border-collapse:collapse;width:100%;min-width:760px}}th,td{{padding:9px 10px;border-bottom:1px solid #e5ebf4;text-align:left;vertical-align:top}}th{{background:#eaf0f8;color:var(--blue)}}code{{background:#eaf0f8;padding:2px 5px;border-radius:4px}}
 </style></head><body><main>
-<h1>Comparação SMALIRIS × MobSF</h1><p class="sub">Comparador v{COMPARATOR_VERSION} · catálogo {esc(summary.get('catalog_version'))} · {esc(summary.get('generated_at'))}</p>
+<h1>Comparação SMALIRIS × MobSF</h1><p class="sub">Comparador v{COMPARATOR_VERSION} · catálogo {esc(summary.get('catalog_version'))} · regra de código {esc(summary.get('regra_codigo_smaliris'))} · {esc(summary.get('generated_at'))}</p>
 <div class="cards">{''.join(f'<div class="card"><span>{esc(label)}</span><strong>{esc(value)}</strong></div>' for label,value in cards)}</div>
 <section><h2>Resultados por APK</h2><div class="table"><table><thead><tr><th>APK</th><th>Grupo</th><th>Pareamento</th><th>SMALIRIS</th><th>MobSF</th><th>Concordâncias</th><th>Divergências</th></tr></thead><tbody>{app_body}</tbody></table></div></section>
 <section><h2>Divergências para revisão</h2><div class="table"><table><thead><tr><th>APK</th><th>Categoria</th><th>SMALIRIS</th><th>MobSF</th><th>Resultado</th></tr></thead><tbody>{divergence_body}</tbody></table></div></section>
@@ -1298,12 +1389,20 @@ def build_summary(
     category_rows: list[dict[str, Any]],
     catalog: dict[str, Any],
     warnings: list[str],
+    code_rule: str = DEFAULT_CODE_RULE,
 ) -> dict[str, Any]:
     statuses = Counter(str(row["resultado"]) for row in category_rows)
+    data_flow_configs = Counter()
+    for record in smaliris_reports:
+        value = as_bool(nested_get(record.data, "configuracao", "fluxo_dados"))
+        data_flow_configs["nao_informado" if value is None else str(value).lower()] += 1
     return {
         "comparator": "SMALIRIS Comparison Tool",
         "comparator_version": COMPARATOR_VERSION,
         "catalog_version": catalog.get("catalog_version"),
+        "regra_codigo_smaliris": code_rule,
+        "regra_codigo_descricao": CODE_RULE_DESCRIPTIONS[code_rule],
+        "smaliris_fluxo_dados": dict(sorted(data_flow_configs.items())),
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "smaliris_reports": len(smaliris_reports),
         "mobsf_reports": len(mobsf_reports),
@@ -1324,7 +1423,10 @@ def run_comparison(
     output_root: Path,
     catalog_path: Path = DEFAULT_CATALOG,
     ground_truth_path: Path | None = None,
+    code_rule: str = DEFAULT_CODE_RULE,
 ) -> dict[str, Any]:
+    if code_rule not in CODE_RULES:
+        raise ValueError(f"Regra de código desconhecida: {code_rule!r} (use {', '.join(CODE_RULES)})")
     warnings: list[str] = []
     catalog = load_json(catalog_path)
     smaliris_reports = discover_reports(smaliris_root, "smaliris", warnings)
@@ -1335,7 +1437,18 @@ def run_comparison(
         raise ValueError(f"Nenhum report.json encontrado em {mobsf_root}")
 
     pairs = pair_reports(smaliris_reports, mobsf_reports, warnings)
-    app_rows, category_rows = make_comparison_rows(pairs, catalog)
+    disabled_flow = [
+        record
+        for record in smaliris_reports
+        if as_bool(nested_get(record.data, "configuracao", "fluxo_dados")) is False
+    ]
+    if disabled_flow and code_rule == CODE_RULE_CONFIRMED_FLOW:
+        warnings.append(
+            f"{len(disabled_flow)} relatório(s) da SMALIRIS foram gerados sem fluxo de dados; "
+            "com a regra fluxo_confirmado, as categorias de código serão negativas. "
+            "Para a ablação, use --regra-codigo alcance_estatico."
+        )
+    app_rows, category_rows = make_comparison_rows(pairs, catalog, code_rule)
     oracle = load_ground_truth(ground_truth_path)
     metrics_rows = classification_metrics(category_rows, oracle)
     ground_truth_info = ground_truth_summary(oracle, app_rows, catalog)
@@ -1346,6 +1459,7 @@ def run_comparison(
         category_rows,
         catalog,
         warnings,
+        code_rule,
     )
 
     output_root.mkdir(parents=True, exist_ok=True)
@@ -1426,6 +1540,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--output", default=Path("comparacao"), type=Path, help="Pasta de saída")
     parser.add_argument("--catalog", default=DEFAULT_CATALOG, type=Path, help="Catálogo de equivalências")
     parser.add_argument("--ground-truth", type=Path, help="Gabarito opcional em JSON")
+    parser.add_argument(
+        "--regra-codigo",
+        dest="regra_codigo",
+        choices=CODE_RULES,
+        default=DEFAULT_CODE_RULE,
+        help=(
+            "Regra da SMALIRIS nas categorias de código: fluxo_confirmado (padrão) "
+            "exige fluxo de dados confirmado; alcance_estatico aceita alcance "
+            "estático (RISK-CODE-001) a partir de entry point exportado. "
+            "A regra do MobSF não muda."
+        ),
+    )
     return parser.parse_args(argv)
 
 
@@ -1438,6 +1564,7 @@ def main(argv: list[str] | None = None) -> int:
             args.output,
             args.catalog,
             args.ground_truth,
+            args.regra_codigo,
         )
     except (OSError, ValueError, json.JSONDecodeError, re.error) as exc:
         print(f"[-] Erro: {exc}", file=sys.stderr)
@@ -1445,6 +1572,11 @@ def main(argv: list[str] | None = None) -> int:
 
     summary = report["summary"]
     print("[+] Comparação concluída")
+    print(f"    Regra de código (SMALIRIS): {summary['regra_codigo_smaliris']}")
+    print(f"    Configuração de fluxo nos relatórios SMALIRIS: {summary['smaliris_fluxo_dados']}")
+    for warning in summary.get("warnings") or []:
+        if "sem fluxo de dados" in warning:
+            print(f"    AVISO: {warning}")
     print(f"    Relatórios SMALIRIS: {summary['smaliris_reports']}")
     print(f"    Relatórios MobSF: {summary['mobsf_reports']}")
     print(f"    APKs pareados: {summary['paired_apks']}")

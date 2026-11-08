@@ -1,13 +1,29 @@
 param(
     [string]$PastaCorpus = ".\Corpus",
-    [int]$MaxCallDepth = 7
+    [int]$MaxCallDepth = 7,
+    # Ablacao experimental: executa a SMALIRIS com --sem-fluxo-dados e grava
+    # tudo em pastas/arquivos separados, sem sobrescrever a execucao completa.
+    [switch]$SemFluxoDados
 )
 
 $RaizSmaliris = $PSScriptRoot
 $PastaCorpus = (Resolve-Path -LiteralPath $PastaCorpus).Path
 
-$PastaLogs = Join-Path $RaizSmaliris "logs"
-$RelatorioExecucoes = Join-Path $RaizSmaliris "execucoes_corpus.csv"
+if ($SemFluxoDados) {
+    $NomeSaida = "output_sem_fluxo"
+    $PastaLogs = Join-Path $RaizSmaliris "logs_sem_fluxo"
+    $RelatorioExecucoes = Join-Path $RaizSmaliris "execucoes_corpus_sem_fluxo.csv"
+}
+else {
+    $NomeSaida = "output"
+    $PastaLogs = Join-Path $RaizSmaliris "logs"
+    $RelatorioExecucoes = Join-Path $RaizSmaliris "execucoes_corpus.csv"
+}
+$PastaSaida = Join-Path $RaizSmaliris $NomeSaida
+$ArgumentosExtras = @("--output", $PastaSaida)
+if ($SemFluxoDados) {
+    $ArgumentosExtras += "--sem-fluxo-dados"
+}
 
 New-Item -ItemType Directory -Path $PastaLogs -Force | Out-Null
 
@@ -54,6 +70,8 @@ if ($nomesDuplicados.Count -gt 0) {
 Write-Host ""
 Write-Host "[+] APKs encontrados: $($apks.Count)"
 Write-Host "[+] Corpus: $PastaCorpus"
+Write-Host "[+] Fluxo de dados: $(if ($SemFluxoDados) { 'DESATIVADO (ablacao)' } else { 'ativado' })"
+Write-Host "[+] Saida: $PastaSaida"
 Write-Host "[+] Profundidade máxima: $MaxCallDepth"
 Write-Host "[+] Execução sequencial iniciada"
 Write-Host ""
@@ -97,7 +115,7 @@ try {
 
         try {
             & python ".\main.py" "$($apk.FullName)" `
-                --max-call-depth $MaxCallDepth 2>&1 |
+                --max-call-depth $MaxCallDepth @ArgumentosExtras 2>&1 |
                 Tee-Object -FilePath $arquivoLog
 
             $codigoSaida = $LASTEXITCODE
@@ -136,6 +154,7 @@ try {
             tamanho_bytes    = $apk.Length
             sha256           = $hash.Hash
             max_call_depth   = $MaxCallDepth
+            fluxo_dados      = (-not $SemFluxoDados)
             inicio           = $inicio.ToString("yyyy-MM-dd HH:mm:ss")
             fim              = $fim.ToString("yyyy-MM-dd HH:mm:ss")
             duracao_segundos = [math]::Round(
@@ -146,11 +165,11 @@ try {
             status           = $status
             log              = $arquivoLog
             relatorio_json   = Join-Path `
-                $RaizSmaliris `
-                "output\$($apk.BaseName)\manifest_analysis.json"
+                $PastaSaida `
+                "$($apk.BaseName)\manifest_analysis.json"
             relatorio_html   = Join-Path `
-                $RaizSmaliris `
-                "output\$($apk.BaseName)\analysis_report.html"
+                $PastaSaida `
+                "$($apk.BaseName)\analysis_report.html"
         }
 
         # Atualiza o CSV após cada APK.

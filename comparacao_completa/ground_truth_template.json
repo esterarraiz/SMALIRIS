@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "generated_by": "SMALIRIS Comparison Tool 1.0.1",
+  "generated_by": "SMALIRIS Comparison Tool 1.2.0",
   "instructions": "Preencha expected somente com true ou false após revisão independente. Valores null são ignorados nas métricas. O MobSF não deve ser usado como gabarito.",
   "apps": [
     {

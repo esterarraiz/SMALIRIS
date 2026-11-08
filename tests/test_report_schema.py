@@ -9,13 +9,13 @@ class ReportSchemaTests(unittest.TestCase):
     def test_published_schema_is_the_v2_contract(self) -> None:
         schema = load_report_schema()
 
-        self.assertEqual(schema["properties"]["schema_version"]["const"], "2.0")
+        self.assertEqual(schema["properties"]["schema_version"]["const"], "2.1")
         self.assertIn("reproducibility", schema["required"])
         self.assertIn("ipc_transitions", schema["properties"]["data_flow_analysis"]["required"])
 
     def test_rejects_report_missing_required_fields(self) -> None:
         with self.assertRaisesRegex(ValueError, "campo obrigatório ausente"):
-            validate_report({"schema_version": "2.0"})
+            validate_report({"schema_version": "2.1"})
 
 
 if __name__ == "__main__":

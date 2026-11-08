@@ -43,6 +43,7 @@ class AnalysisPipeline:
         output_base: str | Path = "output",
         max_call_depth: int = 7,
         catalog_path: str | Path | None = None,
+        data_flow: bool = True,
     ) -> None:
         if max_call_depth < 0:
             raise ValueError("max_call_depth não pode ser negativo.")
@@ -52,6 +53,10 @@ class AnalysisPipeline:
         )
         self.max_call_depth = max_call_depth
         self.catalog_path = Path(catalog_path) if catalog_path else None
+        # Ablação experimental: com data_flow=False o DataFlowAnalyzer não é
+        # executado; manifesto, grafo de chamadas, catálogo e correlação
+        # continuam iguais.
+        self.data_flow = bool(data_flow)
 
     def analyze_apk(
         self,
@@ -93,10 +98,14 @@ class AnalysisPipeline:
             max_call_depth=getattr(self, "max_call_depth", 7),
             catalog=catalog,
         )
-        analysis["data_flow_analysis"] = DataFlowAnalyzer(
-            decompiled_dir,
-            catalog=catalog,
-        ).analyze(analysis)
+        data_flow_enabled = getattr(self, "data_flow", True)
+        if data_flow_enabled:
+            analysis["data_flow_analysis"] = DataFlowAnalyzer(
+                decompiled_dir,
+                catalog=catalog,
+            ).analyze(analysis)
+        else:
+            analysis["data_flow_analysis"] = self._disabled_data_flow(analysis)
         analysis["risk_analysis"] = RiskCorrelator(
             catalog=catalog
         ).analyze(analysis)
@@ -143,6 +152,7 @@ class AnalysisPipeline:
             "analysis_duration_seconds": round(analysis_duration, 6),
             "truncated_call_count": truncated_call_count,
             "configuration": {
+                "data_flow": data_flow_enabled,
                 "force_decompile": force,
                 "max_call_depth": getattr(self, "max_call_depth", 7),
                 "catalog_path": (
@@ -157,6 +167,10 @@ class AnalysisPipeline:
                     getattr(self.reverse_engineer, "apktool_path", "apktool")
                 ),
             },
+        }
+        analysis["configuracao"] = {
+            "fluxo_dados": data_flow_enabled,
+            "max_call_depth": getattr(self, "max_call_depth", 7),
         }
         analysis["summary"]["max_call_depth"] = getattr(
             self,
@@ -185,6 +199,73 @@ class AnalysisPipeline:
             html_report_path=html_report_path,
             analysis=analysis,
         )
+
+    @staticmethod
+    def _disabled_data_flow(analysis: dict[str, Any]) -> dict[str, Any]:
+        """Resultado neutro quando a análise de fluxo de dados é desativada.
+
+        Nenhum fluxo, classificação de argumento ou transição IPC é produzido,
+        pois todos dependem do rastreamento de registradores. O correlacionador
+        trata os entry points como "not-analyzed" e mantém os candidatos por
+        alcance estático, contexto de URI e coocorrência.
+        """
+        for component in analysis.get("components", []):
+            component["data_flow_analysis"] = {
+                "status": "skipped",
+                "reason": "data-flow-disabled",
+                "entry_point_count": 0,
+                "analyzed_method_count": 0,
+                "flow_count": 0,
+                "validated_flow_count": 0,
+                "unvalidated_flow_count": 0,
+                "ipc_transition_count": 0,
+            }
+        classifications = {
+            "external-tainted": 0,
+            "interface-tainted": 0,
+            "constant": 0,
+            "unknown": 0,
+        }
+        analysis.setdefault("summary", {}).update(
+            {
+                "data_flow_component_count": 0,
+                "data_flow_entry_point_count": 0,
+                "data_flow_method_count": 0,
+                "data_flow_confirmed_count": 0,
+                "data_flow_validated_count": 0,
+                "data_flow_unvalidated_count": 0,
+                "data_flow_error_count": 0,
+                "ipc_transition_count": 0,
+                "ipc_explicit_transition_count": 0,
+                "ipc_implicit_transition_count": 0,
+                "ipc_unknown_transition_count": 0,
+                "ipc_controllable_transition_count": 0,
+                "ipc_internal_constant_transition_count": 0,
+                "sensitive_argument_classifications": dict(classifications),
+            }
+        )
+        return {
+            "phase": "bounded-register-data-flow",
+            "status": "disabled",
+            "reason": "Análise de fluxo de dados desativada (--sem-fluxo-dados).",
+            "component_count": 0,
+            "entry_point_count": 0,
+            "analyzed_method_count": 0,
+            "confirmed_flow_count": 0,
+            "validated_flow_count": 0,
+            "unvalidated_flow_count": 0,
+            "argument_classification_counts": dict(classifications),
+            "ipc_transition_count": 0,
+            "ipc_transitions": [],
+            "error_count": 0,
+            "problems": [],
+            "definitive_security_verdicts_generated": False,
+            "limitations": [
+                "Configuração de ablação: o rastreamento de registradores não foi executado.",
+                "Sem fluxo confirmado, classificação de argumentos críticos ou modelo de transições IPC.",
+                "Candidatos de risco refletem apenas alcance estático, contexto de URI e coocorrência.",
+            ],
+        }
 
     @staticmethod
     def _sha256_file(path: Path) -> str | None:

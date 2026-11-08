@@ -65,6 +65,16 @@ def build_parser() -> argparse.ArgumentParser:
             "incluído na ferramenta."
         ),
     )
+    parser.add_argument(
+        "--sem-fluxo-dados",
+        dest="sem_fluxo_dados",
+        action="store_true",
+        help=(
+            "Ablação experimental: não executa a análise de fluxo de dados. "
+            "Manifesto, grafo de chamadas, catálogo e correlação permanecem; "
+            "os candidatos de risco ficam restritos a alcance estático."
+        ),
+    )
     return parser
 
 
@@ -81,6 +91,7 @@ def main(argv: list[str] | None = None) -> int:
             output_base=args.output,
             max_call_depth=args.max_call_depth,
             catalog_path=args.catalog,
+            data_flow=not args.sem_fluxo_dados,
         )
         result = pipeline.analyze_apk(
             apk_path,
@@ -145,6 +156,8 @@ def main(argv: list[str] | None = None) -> int:
         "      Operações sensíveis: "
         f"{summary['code_sensitive_operation_count']}"
     )
+    if args.sem_fluxo_dados:
+        print("    Fluxo de dados: DESATIVADO (--sem-fluxo-dados)")
     print(
         "    Fluxos de dados confirmados: "
         f"{summary['data_flow_confirmed_count']}"

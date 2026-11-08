@@ -42,15 +42,10 @@ CLASS_DESCRIPTOR_PATTERN = re.compile(
 
 EVIDENCE_CATEGORIES = REPORTABLE_CATEGORIES
 
-# Esta ordem reproduz a prioridade definida para a análise atual do AndroGoat.
-# Entry points de outros aplicativos continuam sendo analisados, depois destes.
-ENTRY_POINT_ANALYSIS_PRIORITY: dict[tuple[str, str], int] = {
-    ("DownloadInvoiceService", "onStartCommand"): 1,
-    ("DownloadInvoiceService", "onBind"): 2,
-    ("AccessControl1ViewActivity", "onCreate"): 3,
-    ("ShowDataReceiver", "onReceive"): 4,
-    ("SplashActivity", "onCreate"): 5,
-}
+# Prioridade opcional de análise por (classe, método). Fica vazia para que
+# nenhum aplicativo receba tratamento específico; a ordem passa a seguir o
+# manifesto. A prioridade afeta apenas a ordenação, não a classificação.
+ENTRY_POINT_ANALYSIS_PRIORITY: dict[tuple[str, str], int] = {}
 USER_INTERFACE_SOURCE_KINDS = {
     "user_input",
     "ui_input",
