@@ -44,6 +44,14 @@ output_*/
 resultados_mobsf/
 /resultados/
 
+# Planilhas auxiliares e modelos recriados pelo comparador
+/comparacao_completa/divergencias.csv
+/comparacao_completa/revisao_manual.csv
+/comparacao_completa/ground_truth_template.json
+/comparacao_sem_fluxo/divergencias.csv
+/comparacao_sem_fluxo/revisao_manual.csv
+/comparacao_sem_fluxo/ground_truth_template.json
+
 # ==============================
 # Ferramentas externas e execuções complementares locais
 # ==============================

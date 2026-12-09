@@ -55,8 +55,11 @@ totalizando 300 decisões avaliadas contra um gabarito de referência
 - **C1 × C2, só nas categorias de código:** o rastreamento de fluxo eliminou 5
   falsos positivos, mas a diferença não foi significativa (p = 0,219).
 
-Os arquivos completos estão em `comparacao_completa/`, `comparacao_sem_fluxo/`
-e `resultados_estatistica/`.
+Os relatórios da comparação estão em `comparacao_completa/` e
+`comparacao_sem_fluxo/`. As divergências também constam em
+`comparacao_categorias.csv`. O comparador gera as planilhas auxiliares e o
+modelo de gabarito ao reproduzir o experimento. As métricas e os testes
+estatísticos estão em `resultados_estatistica/`.
 
 ## Estrutura do repositório
 
