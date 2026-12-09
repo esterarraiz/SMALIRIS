@@ -25,8 +25,7 @@ config.toml
 *.local.toml
 
 # ==============================
-# APKs e corpus (distribuídos fora do repositório;
-# os SHA-256 estão no README e na Tabela 1 do TCC)
+# APKs e corpus (SHA-256 no README e no TCC)
 # ==============================
 *.apk
 *.apks
@@ -37,17 +36,28 @@ corpus/
 
 # ==============================
 # Saídas brutas das ferramentas
-# (publicadas como anexos da Release do GitHub)
 # ==============================
 logs/
 logs_*/
 output/
 output_*/
 resultados_mobsf/
+/resultados/
+
+# ==============================
+# Ferramentas externas e execuções complementares locais
+# ==============================
+/ab_fdroid/
+/ab_teste/
+/ab_tmp/
+/androbugs/
+/apkAnalyzer/
+/flowdroid/
+/reAVS/
+/comparador/extensao_reavs/
 
 # ==============================
 # Backups e execuções intermediárias
-# (somente cópias versionadas: *_v1, *_v1.0.0, *_v1.0.1...)
 # Os resultados finais SOBEM: execucoes_corpus.csv,
 # execucoes_corpus_sem_fluxo.csv, comparacao_completa/,
 # comparacao_sem_fluxo/, resultados_estatistica/ e target_sdk.csv
@@ -62,12 +72,20 @@ output_v*/
 *.7z
 
 # ==============================
+# Entrega do TCC: manuscrito e bibliografia
+# ==============================
+/entrega_tcc_final/*
+!/entrega_tcc_final/tcc_exemplo.tex
+!/entrega_tcc_final/tcc_exemplo.bib
+
+# ==============================
 # Arquivos temporários
 # ==============================
 *.log
 *.tmp
 *.bak
 *.cache
+/.playwright-mcp/
 
 # ==============================
 # Sistema operacional e IDE

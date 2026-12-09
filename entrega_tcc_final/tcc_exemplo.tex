@@ -1,0 +1,2394 @@
+\PassOptionsToPackage{hypertexnames=false}{hyperref}
+\documentclass[tcc]{../classe_uftex/uftex}
+% ---- Esse comando cria o nome uftex estililzado
+\newcommand\uftex{UF\TeX}
+
+\usepackage{tikz}
+\usepackage[alf,abnt-emphasize=bf]{../referencias_abnt/abntex2cite}
+\usepackage{float}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{seqsplit}
+\usepackage{xcolor}
+% ---- Fluxograma da arquitetura (Capítulo 4)
+\usetikzlibrary{positioning,calc,arrows.meta,shapes.misc}
+\definecolor{fxBanda}{HTML}{263645}
+\definecolor{fxAzul}{HTML}{E7EDF6}
+\definecolor{fxAzulBorda}{HTML}{B8C6DA}
+\definecolor{fxVerde}{HTML}{E8F1EB}
+\definecolor{fxVerdeBorda}{HTML}{B3CDBC}
+\definecolor{fxCinza}{HTML}{EEF1F5}
+\definecolor{fxCinzaBorda}{HTML}{C3CBD6}
+\definecolor{fxSeta}{HTML}{7D8B99}
+\tikzset{
+  fxbanda/.style={rectangle, rounded corners=2pt, fill=fxBanda,
+    text=white, font=\small\bfseries, minimum height=0.62cm,
+    text width=15.9cm, align=center, inner sep=0pt},
+  fxcaixa/.style={rectangle, rounded corners=3pt, draw=#1Borda,
+    fill=#1, line width=0.6pt, align=center, inner sep=4pt,
+    font=\scriptsize, minimum height=1.55cm,
+    execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  fxseta/.style={-{Triangle[length=2.4mm,width=2.6mm]}, draw=fxSeta,
+    line width=0.9pt},
+}
+\newcommand{\fxtit}[1]{{\footnotesize\bfseries #1}}
+
+% ---- Gráficos do Capítulo 5 (pgfplots)
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\definecolor{corSmaliris}{RGB}{31,78,121}
+\definecolor{corMobsf}{RGB}{230,145,56}
+\pgfplotsset{
+  /pgf/number format/use comma,
+  /pgf/number format/1000 sep={.},
+  estiloTCC/.style={
+    legend style={draw=none, font=\small, legend columns=-1,
+                  /tikz/every even column/.append style={column sep=0.6cm}},
+    tick label style={font=\small},
+    label style={font=\small},
+    axis line style={gray!70},
+    major tick style={gray!70},
+  },
+}
+% Célula e matriz de confusão (Figura de matrizes de confusão)
+\newcommand{\celulaMC}[4]{%
+  \pgfmathsetmacro{\intens}{max(8, #2/172*100)}%
+  \pgfmathsetmacro{\texto}{\intens > 65 ? 1 : 0}%
+  \ifdim\texto pt>0.5pt \def\corTexto{white}\else\def\corTexto{black}\fi
+  \node[draw=white, line width=1.5pt, minimum size=2.1cm,
+        fill=#4!\intens, text=\corTexto, align=center] at #1
+       {\Large\bfseries #2\\[-2pt]\footnotesize #3};%
+}
+\newcommand{\matrizConfusao}[6]{%
+  \begin{tikzpicture}
+    \celulaMC{(0,0)}{#2}{VP}{#6}
+    \celulaMC{(2.1,0)}{#3}{FN}{#6}
+    \celulaMC{(0,-2.1)}{#4}{FP}{#6}
+    \celulaMC{(2.1,-2.1)}{#5}{VN}{#6}
+    \node[font=\small] at (0,1.35)   {Positivo};
+    \node[font=\small] at (2.1,1.35) {Negativo};
+    \node[font=\small\itshape] at (1.05,1.85) {Classificação da ferramenta};
+    \node[font=\small, rotate=90] at (-1.35,0)    {Positivo};
+    \node[font=\small, rotate=90] at (-1.35,-2.1) {Negativo};
+    \node[font=\small\itshape, rotate=90] at (-1.85,-1.05) {Gabarito};
+    \node[font=\bfseries] at (1.05,2.45) {#1};
+  \end{tikzpicture}%
+}
+\renewcommand{\backrefpagesname}{}
+\renewcommand{\backref}{}
+\renewcommand*{\backrefalt}[4]{}
+% ----  Esse comandos são necessário no pré-ambulo para a impressão da lista de lista abreviatuas e de símbolos
+\makelosymbols
+\makeloabbreviations
+% ---- Início do documento
+\usepackage{etoolbox}
+\patchcmd{\makepageapprove}{\number\day\ / \number\month\ / \number\year}{\rule{3cm}{0.4pt}}{}{\PackageError{TCC}{Falha ao preparar campo de data}{}}
+
+\renewcommand{\cfttabnumwidth}{5.4em}
+\begin{document}
+  % ---- Descrição do título do trabalho 
+  \title{SMALIRIS: Análise Estática do Manifesto e Inspeção de Risco em Instruções de Baixo Nível de Aplicações Android}
+  % ---- Nome do autor ou autores do trabalho
+  \author{Ester}{Arraiz de Matos}
+  % ---- Nome do orientador do trabalho. O último campo representa o título do professor
+  \advisor{Prof.}{Thiago}{Magalhães de Brito Rodrigues}{Me.}
+
+  \examiner{Prof.}{Me.}{Thiago Magalhães de Brito Rodrigues}
+  \examiner{Prof.}{Dr.}{Ary Henrique Morais de Oliveira}
+  \examiner{Prof.}{Dr.}{Warley Gramacho da Silva}
+  % ---- Departamento representa o curso ao qual o trabalho está sendo apresentado. Descrito por meio de duas iniciais do curso
+  \department{CC}
+  % ---- Data da apresentação do trabalho
+  \year=2026 % Ano do trabalho. Data de aprovação ainda não confirmada.
+  % ---- Palavras-chaves em português do trabalho
+  \keyword{Segurança Android}
+  \keyword{Análise estática}
+  \keyword{APK}
+  \keyword{Componentes exportados}
+  \keyword{Fluxo de dados}
+  % ---- Palavras-chaves em inglês do trabalho
+  \foreignkeyword{Android security}
+  \foreignkeyword{Static analysis}
+  \foreignkeyword{APK}
+  \foreignkeyword{Exported components}
+  \foreignkeyword{Data flow}
+  
+  % ---- Comando responsável por criar a capa do trabalho, logo em seguida está o comando que insere a folha de rosto conforme a configuração exigida
+
+  % Esse comando Insere a Folha de Rosto
+% Capa primeiro
+\maketitle
+
+% Depois o frontmatter (que internamente chama \makefrontpage = folha de rosto)
+\frontmatter
+
+  % Ficha catalográfica vem após a folha de rosto
+
+
+  \makepageapprove
+  
+  % A Ata de aprovacao nao deve fazer parte do TCC 2, mas deve-se incluir a folha de aprovacao assinada pelos membros da banca
+  %\includepdf{ata_de_aprovacao}
+  % ----------------------------------------------------------------------------------------------------- %
+  \dedication{A todos que tornaram esta jornada possível.}
+
+  \begin{acknowledgement}
+    \hspace{\parindent}Agradeço primeiramente à minha mãe, meu pai e minha avó, pelo amor, pelo
+    sacrifício e por nunca medirem esforços para que eu chegasse até aqui.
+
+    À minha namorada, pela paciência, pelo companheirismo e por estar
+    ao meu lado nos momentos mais difíceis desta jornada.
+
+    Aos professores do curso de Ciência da Computação da UFT, que ao
+    longo desses anos contribuíram imensamente para minha formação
+    acadêmica e profissional.
+
+    Ao meu orientador, Prof. Me. Thiago Magalhães de Brito Rodrigues,
+    pela disposição, pela confiança depositada e por aceitar me orientar
+    neste trabalho.
+  \end{acknowledgement}
+
+  \begin{abstract}
+A SMALIRIS analisa estaticamente o manifesto e o código Smali de aplicações Android para relacionar componentes expostos, entradas de dados e operações sensíveis. A avaliação original reuniu 30 APKs e dez categorias, totalizando 300 decisões por configuração. Frente ao gabarito, a SMALIRIS completa obteve precisão de 100,00\%, revocação de 84,80\%, medida F1 de 91,77\% e acurácia de 93,67\%. Para o MobSF, os valores foram 91,59\%, 78,40\%, 84,48\% e 88,00\%, respectivamente. O teste exato de McNemar indicou diferença entre as duas configurações ($p<0{,}001$). Nas categorias de código, a configuração completa apresentou cinco falsos positivos a menos e um falso negativo a mais que a configuração de ablação, que modifica conjuntamente o rastreamento de fluxo, a modelagem de comunicação entre componentes e a regra de classificação ($p=0{,}219$). Os 1.569 registros do AndroBugs foram examinados descritivamente. Em avaliação posterior, a SMALIRIS e os modos Fast e Deep D3 da reAVS coincidiram com o gabarito nas 58 decisões relativas a providers exportados e deep links navegáveis em 29 APKs comuns. A normalização foi validada nesse corpus. Os achados orientam a revisão humana e sua explorabilidade exige verificação adicional.
+  \end{abstract}
+  \begin{foreignabstract}
+SMALIRIS statically analyzes the manifest and Smali code of Android applications to relate exposed components, data inputs and sensitive operations. The original evaluation covered 30 APKs and ten categories, yielding 300 decisions per configuration. Against the reference labels, the full configuration achieved 100.00\% precision, 84.80\% recall, 91.77\% F1 and 93.67\% accuracy. MobSF achieved 91.59\%, 78.40\%, 84.48\% and 88.00\%, respectively. An exact McNemar test indicated a difference between the configurations ($p<0.001$). In the code categories, the full configuration produced five fewer false positives and one additional false negative than the ablation configuration, which jointly changes flow tracking, inter-component communication modeling and the classification rule ($p=0.219$). The 1,569 AndroBugs records were examined descriptively. In a subsequent evaluation, SMALIRIS and the Fast and Deep D3 modes of reAVS agreed with the reference labels on all 58 decisions concerning exported providers and browsable deep links across 29 matched APKs. The normalization rules were validated on this corpus. The findings support human review, and exploitability requires further verification.
+  \end{foreignabstract}
+
+\chapter*{\listabbreviationname}
+\begin{description}
+\item[APK] Android Package
+\item[API] Application Programming Interface
+\item[DEX] Dalvik Executable
+\item[IPC] Inter-Process Communication
+\item[JSON] JavaScript Object Notation
+\item[RSS] Resident Set Size
+\item[SDK] Software Development Kit
+\item[URI] Uniform Resource Identifier
+\item[XML] Extensible Markup Language
+\end{description}
+  % ---- Cria a lista de figuras. OPCIONAL
+  \listoffigures
+  % ---- Cria a lista de tabelas. OPCIONAL
+  \listoftables 
+  % ---- Cria o sumário. OBRIGATÓRIO
+  \tableofcontents % sumário
+
+% --- Marca o inicio dos elementos textuais. Capítulos.
+\mainmatter
+% ---- Defino o espaçamento de um e meio centímetros
+\onehalfspacing
+\setlength{\emergencystretch}{3em}
+
+% ----------------------------------------------------------------------------------------------------- %
+% Capítulos do trabalho
+% ----------------------------------------------------------------------------------------------------- %
+
+% =============================================================================
+% CAPÍTULO 1 — INTRODUÇÃO
+% =============================================================================
+\chapter{Introdução}
+
+A expansão do uso de dispositivos móveis ampliou significativamente a área de exposição a agentes maliciosos. 
+Segundo o relatório The Mobile Economy 2024, publicado pela GSMA, os assinantes móveis conectados atingiram 69\% 
+da população mundial ao final de 2023 \cite{gsma2024}, o que representa bilhões de dispositivos em circulação e, 
+consequentemente, um volume expressivo de dados sensíveis expostos a riscos.
+
+Nesse cenário, o Android se destaca como o sistema operacional móvel mais utilizado no mundo, concentrando 
+aproximadamente 67,35\% do mercado global de dispositivos móveis \cite{statcounter_mobile_os_2026}. Essa ampla adoção o 
+torna um alvo prioritário para agentes maliciosos, justificando o foco deste trabalho na análise de aplicações 
+desenvolvidas para essa plataforma.
+
+As aplicações Android utilizam uma arquitetura baseada em mecanismos internos de comunicação 
+para interagir entre si e integrar funcionalidades. Quando um usuário clica em um link de um site 
+de banco e o aplicativo correspondente abre automaticamente, por exemplo, o sistema está utilizando 
+recursos conhecidos como Intents e deep links. O grande problema surge quando esses caminhos de integração 
+são desenvolvidos sem validações de segurança adequadas: eles se tornam ``portas abertas'' invisíveis, 
+permitindo que aplicativos maliciosos interceptem comunicações, forcem ações indesejadas ou vazem dados 
+sensíveis dos usuários sem que eles percebam.  
+
+Embora a análise estática seja amplamente utilizada para avaliação de segurança em aplicações 
+Android devido ao seu baixo custo computacional e potencial de automação, sua precisão pode ser 
+impactada por desafios inerentes à plataforma, como comunicação entre componentes, reflexão e 
+carregamento dinâmico de código. Essas limitações podem resultar em análises incompletas e na 
+ocorrência de falsos positivos, dificultando a identificação precisa de componentes efetivamente 
+exploráveis. Nesse contexto, torna-se relevante o desenvolvimento de abordagens especializadas 
+capazes de correlacionar componentes exportados, deep links e mecanismos de comunicação entre 
+aplicações para uma identificação mais precisa de vulnerabilidades \cite{li2017static,pan2020}.
+
+Diante disso, este trabalho apresenta a SMALIRIS (\textit{Static Manifest Analysis and Low-level 
+Instruction Risk Inspection System}), uma ferramenta de análise estática de arquivos APK que 
+correlaciona as informações do \texttt{AndroidManifest.xml} ao código Smali e ao rastreamento de 
+fluxo de dados, com o objetivo de examinar as regras de comunicação entre aplicações e mapear a 
+superfície de exposição da aplicação. Como resultado, a ferramenta gera relatórios com as evidências 
+encontradas, os fluxos de dados confirmados e os candidatos de risco, que podem auxiliar desenvolvedores 
+e profissionais de segurança na revisão de falhas de configuração e de implementação antes que o 
+aplicativo seja publicado. A ferramenta foi avaliada experimentalmente sobre um corpus de 30 aplicações 
+e comparada ao MobSF a partir de um gabarito de referência. Complementarmente, foram analisados os resultados do AndroBugs Framework sobre o mesmo corpus.
+
+\section{Problema de pesquisa e hipótese}
+\label{sec:problema-hipotese}
+
+Apesar do crescimento expressivo do uso de aplicativos móveis, muitas aplicações Android ainda apresentam falhas de configuração e implementação relacionadas à exposição de componentes e aos mecanismos de comunicação entre aplicações. Essas falhas podem permitir que aplicações maliciosas acessem funcionalidades internas, obtenham dados sensíveis ou manipulem o comportamento de outros aplicativos.
+
+A identificação dessas condições exige não apenas a análise das configurações declaradas no manifesto da aplicação, mas também a inspeção do código responsável pelo processamento de entradas, pela comunicação entre componentes e pela execução de operações sensíveis.
+
+Dessa forma, surge o seguinte problema de pesquisa: como uma abordagem de análise estática que 
+correlaciona informações do AndroidManifest.xml e do código Smali pode contribuir para a identificação 
+de possíveis vulnerabilidades relacionadas à exposição de componentes e à comunicação entre aplicações 
+Android?
+
+Parte-se da hipótese de que a combinação da análise do AndroidManifest.xml com a inspeção do código 
+Smali e o rastreamento de fluxo de dados permite identificar possíveis condições de risco que não 
+seriam suficientemente caracterizadas pela análise isolada das configurações declaradas no manifesto. 
+Essa abordagem pode contribuir para a redução de falsos positivos em determinadas categorias, sem 
+exigir a execução da aplicação analisada.
+
+\section{Delimitação de escopo}
+
+Este trabalho concentra-se no desenvolvimento e na avaliação de uma ferramenta de análise estática de 
+aplicações Android a partir de arquivos APK, denominada SMALIRIS. A abordagem considera a inspeção do 
+AndroidManifest.xml e do código Smali, com foco na identificação de componentes exportados, mecanismos 
+de comunicação entre aplicações e possíveis condições de risco relacionadas ao processamento de 
+entradas e à execução de operações sensíveis.
+
+Além desses aspectos centrais, a avaliação experimental contempla categorias complementares de segurança 
+que podem ser identificadas por meio da análise estática, como configurações relacionadas ao tráfego em 
+texto claro, riscos de injeção SQL, utilização de URLs não confiáveis em \textit{WebView} e execução de comandos.
+
+A avaliação é delimitada a um corpus de 30 aplicações Android e a dez categorias de segurança 
+utilizadas na construção do gabarito de referência. A comparação é realizada com a ferramenta MobSF, 
+considerando apenas as categorias equivalentes entre as soluções. Não faz parte do escopo comprovar a 
+explorabilidade das condições identificadas por meio de testes dinâmicos, nem garantir a detecção de 
+todas as vulnerabilidades existentes nas aplicações analisadas.
+
+A avaliação principal compreende 300 decisões por configuração. Após o experimento original, a investigação da reAVS permitiu comparar mais duas configurações nas mesmas 58 chaves de manifesto. O AndroBugs foi examinado descritivamente. As investigações preliminares de ferramentas e a avaliação complementar têm alcance distinto da avaliação principal.
+
+\section{Justificativa}
+
+A crescente adoção de aplicativos móveis e sua relevância em atividades cotidianas tornam a segurança 
+dessas aplicações um aspecto fundamental. Falhas relacionadas à exposição de componentes e à 
+comunicação entre aplicações podem comprometer a integridade dos sistemas e a privacidade dos usuários, 
+evidenciando a necessidade de mecanismos que auxiliem na identificação de possíveis vulnerabilidades.
+
+Nesse contexto, a análise estática representa uma abordagem relevante, pois permite examinar a 
+estrutura e o código das aplicações sem exigir sua execução. Entretanto, a análise isolada de 
+configurações pode gerar alertas que não consideram o contexto em que os componentes são utilizados 
+ou a relação entre entradas externas e operações sensíveis.
+
+Diante disso, este trabalho justifica-se pela implementação e avaliação de uma ferramenta que busca 
+correlacionar informações do AndroidManifest.xml e do código Smali, contribuindo para uma análise mais 
+contextualizada de possíveis condições de risco. Além da contribuição acadêmica, a SMALIRIS pode servir 
+como instrumento de apoio a desenvolvedores e profissionais de segurança durante a inspeção de 
+aplicações Android, auxiliando na identificação de configurações e comportamentos que mereçam 
+investigação adicional.
+
+\section{Objetivos}
+
+\subsection{Objetivo geral}
+
+Desenvolver e avaliar uma ferramenta de análise estática de aplicações Android, denominada SMALIRIS, 
+voltada à identificação de possíveis vulnerabilidades relacionadas à exposição de componentes e à 
+comunicação entre aplicações, por meio da inspeção do AndroidManifest.xml e do código Smali.
+
+\subsection{Objetivos específicos}
+
+\begin{itemize}
+    \item Estudar os mecanismos de segurança do Android, com foco na exposição de componentes, comunicação entre aplicações e vulnerabilidades associadas.
+    \item Investigar ferramentas e técnicas existentes para análise estática de aplicações Android.
+    \item Definir a arquitetura e os módulos da ferramenta SMALIRIS, estabelecendo os mecanismos necessários para a análise estática de arquivos APK.
+    \item Implementar a ferramenta SMALIRIS, incorporando mecanismos de análise do manifesto, inspeção de código Smali e correlação de evidências.
+    \item Avaliar experimentalmente a ferramenta por meio de um conjunto de aplicações Android, utilizando métricas de desempenho de classificação.
+    \item Comparar os resultados obtidos pela SMALIRIS com os de ferramentas de referência, considerando um gabarito previamente estabelecido.
+\end{itemize}
+
+
+\section{Contribuições}
+
+As principais contribuições deste trabalho são:
+
+\begin{itemize}
+    \item a SMALIRIS, uma ferramenta modular de análise estática de APKs que integra, em um mesmo processo, a análise do manifesto, a inspeção do código Smali, o rastreamento limitado de fluxo de dados e a modelagem de transições entre componentes;
+    \item um formato de relatório que registra, para cada candidato de risco, as evidências, a cadeia de chamadas, a confiança e as limitações da análise, além das informações necessárias para reproduzir a execução, como as versões das ferramentas, o resumo criptográfico SHA-256 do APK e as configurações utilizadas;
+    \item um corpus de 30 APKs e um gabarito de referência com 300 decisões de classificação em dez categorias de segurança, acompanhados dos critérios adotados para cada categoria;
+    \item uma avaliação experimental comparativa entre a
+SMALIRIS e o MobSF, complementada pela análise dos
+resultados do AndroBugs Framework, contemplando métricas
+de classificação, testes estatísticos, análise das
+divergências, diferenças de escopo e discussão das
+limitações e ameaças à validade;
+    \item um experimento de ablação que executa a SMALIRIS com e sem o rastreamento de fluxo de dados, permitindo estimar a contribuição dessa etapa separadamente das demais.
+\end{itemize}
+
+A SMALIRIS, o corpus e o gabarito estão disponíveis em \url{https://github.com/esterarraiz/SMALIRIS}.
+
+\section{Organização do texto}
+
+Além desta introdução, o texto está organizado em mais cinco capítulos. O Capítulo~\ref{cap:referencial} apresenta os conceitos sobre o ecossistema Android, as vulnerabilidades associadas à exposição de componentes e à comunicação entre aplicações, o código Smali e a análise estática de fluxo de dados. O Capítulo~\ref{cap:relacionados} discute ferramentas e pesquisas relacionadas e posiciona a SMALIRIS em relação a elas. O Capítulo~\ref{cap:metodologia} descreve a classificação da pesquisa, a arquitetura e as etapas de análise da SMALIRIS e o procedimento da avaliação experimental, que inclui o corpus, o gabarito de referência, o ambiente de execução e as métricas. O Capítulo~\ref{cap:resultados} apresenta e discute os resultados e as limitações do experimento. Por fim, o Capítulo~\ref{cap:consideracoes} traz as considerações finais e os trabalhos futuros.
+
+% =============================================================================
+% CAPÍTULO 2 — REFERENCIAL TEÓRICO
+% =============================================================================
+\chapter{Referencial Teórico}
+\label{cap:referencial}
+
+\section{O ecossistema de aplicações Android}
+
+O Android é o sistema operacional móvel mais utilizado no mundo, o que o torna um alvo prioritário para pesquisas 
+e ataques relacionados à segurança. Sua arquitetura, embora projetada para suportar múltiplos formatos de dispositivos 
+e operar sob restrições de recursos computacionais, apresenta desafios específicos de segurança decorrentes de suas 
+características de design \cite{statcounter_mobile_os_2026,android_architecture}.
+
+\subsection{Arquivo APK}
+
+O desenvolvimento de aplicações Android envolve a criação de código-fonte, 
+geralmente em linguagens como Kotlin ou Java, além da organização de recursos 
+e arquivos auxiliares. Ao final do processo de compilação, todos esses 
+elementos são empacotados em um arquivo APK (\textit{Android Package}), 
+que representa a unidade de distribuição da aplicação \cite{android_fundamentals}.
+
+Desse modo, o arquivo APK concentra todos os recursos necessários para 
+a execução do aplicativo, incluindo o código compilado, bibliotecas e 
+arquivos de configuração que serão objeto de análise neste trabalho.
+
+\subsection{Segurança e isolamento}
+
+O modelo de segurança do Android é baseado no kernel Linux e utiliza o conceito de isolamento 
+entre aplicações por meio de um ambiente denominado \textit{sandbox}. Nesse modelo, cada aplicação 
+é executada de forma isolada, com permissões restritas e controle de acesso aos recursos do sistema 
+\cite{android_fundamentals}.
+
+Cada aplicativo recebe um identificador único de usuário (UID), garantindo que seus dados não possam 
+ser acessados por outras aplicações sem autorização. Adicionalmente, cada aplicação é executada em 
+seu próprio processo e em uma instância isolada de máquina virtual, o que contribui para a segurança 
+e estabilidade do sistema \cite{android_fundamentals}.
+
+Embora o modelo de isolamento reduza significativamente o risco 
+de acesso não autorizado, ele não elimina vulnerabilidades 
+introduzidas por configurações incorretas de componentes expostos 
+ou pela ausência de validação nas interfaces de comunicação 
+entre aplicações \cite{android_fundamentals}.
+
+\subsection{AndroidManifest.xml}
+
+O arquivo \texttt{AndroidManifest.xml} é um dos elementos fundamentais de uma aplicação Android, sendo obrigatório em todos os projetos desse ecossistema. Localizado na raiz do conjunto de arquivos-fonte do projeto, ele reúne informações essenciais utilizadas pelas ferramentas de compilação, pelo sistema operacional Android e pela Google Play para identificar e configurar as características da aplicação \cite{android_manifest}.
+
+Entre as principais informações declaradas no manifesto estão os componentes que constituem a aplicação, as permissões necessárias para acessar recursos protegidos do sistema ou de outras aplicações e os requisitos de hardware e software para sua execução. Dessa forma, o arquivo permite identificar características estruturais e configurações que influenciam o funcionamento e a interação da aplicação com o ambiente Android \cite{android_manifest}.
+
+A declaração dos componentes é realizada por meio de elementos XML específicos: \texttt{<activity>}, para atividades; \texttt{<service>}, para serviços; \texttt{<receiver>}, para receptores de transmissão; e \texttt{<provider>}, para provedores de conteúdo. Cada declaração identifica a classe correspondente e pode incluir propriedades adicionais, como filtros de \textit{intents}, que descrevem os tipos de solicitações que o componente está habilitado a receber. A ausência da declaração de um componente no manifesto impede que o sistema Android o inicie \cite{android_manifest}.
+
+Outro aspecto relevante é a declaração de permissões, realizada principalmente por meio dos elementos \texttt{<uses-permission>} e \texttt{<permission>}. O primeiro especifica os acessos solicitados pela aplicação a recursos protegidos, enquanto o segundo permite definir permissões que podem ser utilizadas para restringir o acesso aos próprios componentes e recursos da aplicação. Além disso, o manifesto permite declarar requisitos de compatibilidade e informações relacionadas às versões da plataforma Android \cite{android_manifest}.
+
+No contexto da segurança, a análise do \texttt{AndroidManifest.xml} permite identificar componentes declarados, mecanismos de comunicação, permissões solicitadas e configurações que podem representar pontos de atenção. Essas informações constituem uma fonte inicial para a identificação da superfície de exposição de uma aplicação, orientando investigações complementares sobre o comportamento dos componentes e o processamento de dados externos. Nesse sentido, o manifesto representa uma das fontes de informação utilizadas pela SMALIRIS na análise estática de arquivos APK.
+
+\subsection{Componentes fundamentais}
+
+As aplicações Android são compostas por diferentes componentes que atuam como blocos de construção do 
+sistema. Os principais componentes incluem atividades (Activities), serviços (Services), receptores de transmissão  (Broadcast Receivers) e provedores 
+de conteúdo (Content Providers), cada um com responsabilidades específicas dentro da aplicação \cite{android_fundamentals}.
+
+As atividades representam as interfaces com o usuário, enquanto os serviços são responsáveis pela 
+execução de tarefas em segundo plano. Os receptores de transmissão permitem que a aplicação responda 
+a eventos do sistema, e os provedores de conteúdo gerenciam o compartilhamento de dados entre 
+aplicações \cite{android_fundamentals}.
+
+A exposição inadequada desses componentes, especialmente quando
+permitem o recebimento de solicitações externas sem os devidos
+mecanismos de controle de acesso e validação, pode introduzir
+vulnerabilidades de segurança em aplicações Android
+\cite{android_fundamentals}.
+
+\subsection{Comunicação via intents}
+
+A comunicação entre componentes no Android é realizada por meio de objetos chamados \textit{intents} (intenção), que funcionam como mensagens responsáveis por solicitar a execução de ações específicas. As intents podem ser utilizadas tanto para interação entre componentes de uma mesma aplicação quanto entre aplicações distintas \cite{android_fundamentals}.
+
+As intents podem ser classificadas como explícitas ou implícitas. Intents explícitas definem diretamente o componente de destino, enquanto intents implícitas descrevem apenas a ação desejada, permitindo que o sistema determine qual componente deve ser acionado \cite{android_fundamentals}.
+
+O uso de intents implícitas sem restrições adequadas pode representar
+um vetor de ataque, uma vez que o sistema Android pode encaminhar
+a solicitação a componentes de outras aplicações que correspondam
+aos critérios definidos. Dependendo dos dados transmitidos e das
+permissões envolvidas, essa comunicação pode ocasionar
+redirecionamentos indevidos ou exposição de informações
+\cite{android_fundamentals}.
+
+\section{Vulnerabilidades e Falhas de Configuração em Aplicações Android}
+O desenvolvimento de aplicações móveis requer atenção contínua à configuração de parâmetros estruturais e ao tratamento seguro de dados. Falhas nesses aspectos podem introduzir vulnerabilidades que comprometem a confidencialidade, integridade e disponibilidade das aplicações \cite{android_architecture, owasp_mastg}.
+
+\subsection{Superfície de Exposição no Manifesto}
+O manifesto reúne as principais definições de ambiente e componentes da aplicação, constituindo uma das primeiras superfícies analisadas em auditorias de segurança \cite{android_manifest}.
+
+\begin{itemize}
+    \item \textbf{Aplicações depuráveis.} Habilitar a depuração no manifesto permite a conexão de depuradores externos ao processo em execução. Essa condição possibilita a inspeção de registradores de memória e a manipulação do fluxo de execução do aplicativo (CWE-489) \cite{cwe_489}.
+    \item \textbf{Exportação Indevida de Componentes:} A exportação pode expor um componente a outras aplicações. A acessibilidade efetiva depende também de permissões, do tipo de componente e das regras da plataforma. Componentes insuficientemente protegidos podem atuar como vetores de acesso não autorizado (CWE-926) \cite{android_fundamentals, cwe_926}.
+    \item \textbf{Mecanismos de Redirecionamento (\textit{Deep Links}):} Filtros com a ação \texttt{VIEW}, a categoria \texttt{BROWSABLE} e um esquema URI permitem declarar os endereços que uma atividade aceita de um navegador. A ausência de validação adequada sobre os parâmetros recebidos por esses links expõe a aplicação a redirecionamentos maliciosos (CWE-939) \cite{android_manifest, cwe_939}.
+\end{itemize}
+
+Nesta avaliação, a exportação explícita corresponde à declaração do atributo de exportação com valor verdadeiro. Para a navegabilidade, a unidade de inspeção é um filtro de \textit{Intent} individual. Um mesmo componente pode declarar vários filtros com propriedades distintas.
+
+\subsection{Segurança na Comunicação de Rede}
+A comunicação de rede em texto claro representa um risco significativo de interceptação de dados por agentes intermediários na rede (\textit{Man-in-the-Middle}).
+
+\begin{itemize}
+    \item \textbf{Tráfego em Texto Claro (\texttt{CLEARTEXT\_TRAFFIC}):} O uso de conexões HTTP não cifradas expõe requisições e respostas a capturas de rede (CWE-319). A partir da API 28, a plataforma Android desencoraja esse tráfego por padrão, exigindo configurações explícitas no manifesto ou no arquivo de \textit{Network Security Config} \cite{android_network_security, cwe_319}.
+\end{itemize}
+
+\subsection{Vulnerabilidades em Nível de Código Executável}
+Além das configurações estruturais do manifesto, a implementação do código executável pode introduzir falhas decorrentes do tratamento inadequado de dados recebidos de fontes externas.
+
+\begin{itemize}
+    \item \textbf{Injeção de SQL (\texttt{SQL\_INJECTION\_RISK}):} Ocorre quando entradas controladas pelo usuário são concatenadas diretamente em instruções SQL executadas no banco de dados local (SQLite), sem o emprego de consultas parametrizadas (CWE-89) \cite{owasp_mastg, cwe_89}.
+    \item \textbf{URLs Não Confiáveis em WebViews (\texttt{WEBVIEW\_UNTRUSTED\_URL}):} O carregamento de URLs externas em componentes \texttt{WebView} via método \texttt{loadUrl()}, especialmente quando o suporte a JavaScript está habilitado, permite a execução de scripts maliciosos no contexto da aplicação (OWASP MASVS-PLATFORM-2) \cite{owasp_mastg, android_webview}.
+    \item \textbf{Execução de Comandos do Sistema (\texttt{COMMAND\_EXECUTION}):} A invocação de rotinas do sistema operacional por meio de APIs como \texttt{Runtime.getRuntime().\allowbreak exec()} utilizando argumentos não higienizados permite a injeção de comandos arbitrários no sistema Linux subjacente (CWE-78) \cite{cwe_78}.
+\end{itemize}
+
+\section{Análise estática de aplicações Android}
+
+A análise estática consiste na inspeção de aplicações sem a necessidade de execução do software. No contexto Android, esse tipo de abordagem permite examinar arquivos APK, AndroidManifest.xml, permissões, bytecode e chamadas de API, possibilitando a identificação de características relacionadas à segurança da aplicação \cite{li2017static}.
+
+Segundo \citeonline{pan2020}, técnicas de análise estática são amplamente utilizadas na detecção de vulnerabilidades e malwares Android devido ao baixo custo computacional e à possibilidade de automatização do processo de análise.
+
+Complementarmente, a análise estática permite identificar componentes exportados, deep links, permissões perigosas e padrões inseguros de configuração diretamente a partir da estrutura interna do APK, sem necessidade de execução em dispositivos reais ou ambientes emulados.
+
+Entretanto, limitações como ofuscação de código e dificuldade na identificação de comportamentos executados dinamicamente ainda representam desafios importantes para esse tipo de abordagem \cite{pan2020}.
+
+\subsection{Código Smali e engenharia reversa de APKs}
+
+Os arquivos executáveis Android são distribuídos no formato Dalvik Executable (\texttt{.dex}). Para a realização da análise estática sobre o código compilado, ferramentas de descompilação, como o Apktool, decodificam o \texttt{AndroidManifest.xml} e os recursos, que no APK estão em formato binário, e traduzem o \textit{bytecode} para a representação intermediária Smali \cite{dalvik_doc, apktool_doc}. Essa representação preserva a estrutura de controle, os registradores virtuais e as invocações de métodos, permitindo a extração de evidências técnicas sem acesso ao código-fonte original.
+
+\subsection{Análise de fluxo de dados e propagação de contaminação}
+
+A análise de fluxo de dados consiste em determinar, sem executar o programa, como os valores se propagam entre variáveis, campos e chamadas de método. Uma de suas aplicações em segurança é a análise de contaminação (\textit{taint analysis}). Nela, determinados pontos do programa são classificados como fontes, nos quais entram dados potencialmente controlados por um agente externo, e outros como destinos sensíveis (\textit{sinks}), nos quais o uso desses dados pode causar danos. A análise verifica se existe um caminho de propagação entre uma fonte e um destino sensível \cite{arzt_flowdroid}. Essa abordagem permite diferenciar chamadas de API que apenas estão presentes no código daquelas efetivamente alcançadas por dados externos, o que aumenta a precisão no diagnóstico de vulnerabilidades.
+
+No Android, exemplos de fontes são os dados obtidos de uma \textit{Intent} recebida, de uma URI ou de um campo da interface, e exemplos de destinos sensíveis são as consultas SQL, o carregamento de URLs em uma \textit{WebView} e a execução de comandos.
+
+A precisão dessa análise depende de aspectos como a sensibilidade a campos e a elementos de arrays, o tratamento de apelidos (\textit{aliasing}) entre referências e a resolução das chamadas de método. Quando a análise é conservadora e considera caminhos que não ocorrem na prática, ela produz falsos positivos. Quando não consegue resolver chamadas ou acompanhar a propagação por determinados caminhos, ela deixa de identificar fluxos existentes, o que resulta em falsos negativos.
+
+Na plataforma Android, a análise é dificultada pelo ciclo de vida dos componentes, por \textit{callbacks} invocados pelo sistema e pela comunicação entre componentes por meio de \textit{Intents}. Ferramentas como o FlowDroid e o IccTA foram propostas para tratar essas características \cite{arzt_flowdroid}. O DroidBench é um conjunto de aplicações de teste criado para avaliar esse tipo de análise, com casos que exploram, por exemplo, a sensibilidade a campos, o acesso a arrays e a comunicação entre componentes \cite{arzt_flowdroid}. A SMALIRIS adota uma versão limitada dessa abordagem, descrita na Seção~\ref{subsec:fluxo-dados-smaliris}.
+
+\section{Alinhamento normativo e boas práticas de segurança}
+\label{sec:alinhamento-normativo}
+ 
+A segurança de aplicações não é tratada apenas no plano técnico. Ela também
+integra o sistema de gestão de segurança da informação das organizações, que
+define como riscos são identificados, avaliados e tratados. Esta seção
+apresenta as normas da família ISO/IEC 27000 relacionadas ao tema deste
+trabalho e o padrão OWASP MASVS, que traduz esses princípios para o contexto
+específico de aplicações móveis. O objetivo é situar a SMALIRIS como
+instrumento de apoio a controles e processos já previstos nessas referências,
+e não como mecanismo de certificação ou de verificação de conformidade.
+ 
+\subsection{ISO/IEC 27001 e ISO/IEC 27002}
+\label{subsec:iso27001-27002}
+ 
+A ISO/IEC 27001 especifica os requisitos para estabelecer, implementar,
+manter e melhorar continuamente um sistema de gestão de segurança da
+informação (SGSI) \cite{ISO27001:2022}. Em sua versão de 2022, a norma
+apresenta no Anexo A um conjunto de 93 controles de referência, organizados
+em quatro temas: organizacionais, de pessoas, físicos e tecnológicos. A
+ISO/IEC 27002 complementa a 27001 ao fornecer orientações detalhadas para a
+implementação de cada um desses controles \cite{ISO27002:2022}.
+ 
+Entre os controles tecnológicos, um grupo trata diretamente do
+desenvolvimento seguro de sistemas e se relaciona com o problema abordado
+neste trabalho:
+ 
+\begin{itemize}
+  \item \textbf{8.8 -- Gestão de vulnerabilidades técnicas:} prevê a obtenção
+    de informações sobre vulnerabilidades técnicas dos sistemas em uso, a
+    avaliação da exposição da organização e a adoção de medidas apropriadas;
+  \item \textbf{8.25 -- Ciclo de vida de desenvolvimento seguro:} estabelece
+    que regras para o desenvolvimento seguro de software sejam definidas e
+    aplicadas;
+  \item \textbf{8.26 -- Requisitos de segurança da aplicação:} determina que
+    requisitos de segurança sejam identificados, especificados e aprovados no
+    desenvolvimento ou na aquisição de aplicações;
+  \item \textbf{8.27 -- Princípios de arquitetura e engenharia de sistemas
+    seguros:} orienta a adoção de princípios de engenharia segura, como a
+    minimização da superfície de exposição;
+  \item \textbf{8.28 -- Codificação segura:} recomenda a aplicação de
+    princípios de codificação segura, incluindo a validação de entradas e a
+    prevenção de falhas de injeção;
+  \item \textbf{8.29 -- Testes de segurança em desenvolvimento e aceitação:}
+    prevê que processos de teste de segurança sejam definidos e implementados
+    no ciclo de desenvolvimento, podendo incluir ferramentas de análise de
+    código.
+\end{itemize}
+ 
+A análise estática automatizada, como a realizada pela SMALIRIS, pode ser
+empregada como uma das atividades de verificação previstas no controle 8.29
+e como fonte de evidências para o controle 8.8. As categorias avaliadas
+neste trabalho, por sua vez, correspondem a falhas que os controles 8.26 a
+8.28 buscam prevenir, como a exposição desnecessária de componentes e o uso
+de entradas não validadas em operações sensíveis.
+ 
+\subsection{ISO/IEC 27005 e a gestão de riscos}
+\label{subsec:iso27005}
+ 
+A ISO/IEC 27005 fornece diretrizes para a gestão de riscos de segurança da
+informação e apoia o atendimento aos requisitos de avaliação e tratamento de
+riscos da ISO/IEC 27001 (cláusula 6.1) \cite{ISO27005:2022}. O processo
+descrito pela norma compreende, de forma resumida, as etapas de
+identificação, análise, avaliação e tratamento de riscos, em que o nível de
+risco é determinado pela combinação entre a probabilidade de ocorrência de um
+evento e as consequências que ele pode causar.
+ 
+Essa estrutura dialoga com o modo como a SMALIRIS organiza seus resultados.
+A ferramenta não afirma a existência de uma vulnerabilidade, mas produz
+\emph{candidatos de risco}, acompanhados das evidências, da cadeia de
+chamadas e de um nível de confiança. Esses candidatos podem ser entendidos
+como insumos para a etapa de \emph{identificação} de riscos, cabendo à
+análise humana confirmar a condição e estimar suas consequências no contexto
+da aplicação.
+ 
+\subsection{OWASP MASVS e MASTG}
+\label{subsec:masvs}
+ 
+As normas da família 27000 são genéricas e não descrevem requisitos técnicos
+específicos de plataformas móveis. Para preencher essa lacuna, a OWASP mantém
+o \emph{Mobile Application Security Verification Standard} (MASVS), que
+define requisitos de segurança para aplicações móveis, e o \emph{Mobile
+Application Security Testing Guide} (MASTG), que descreve técnicas de teste
+para verificá-los \cite{OWASP:MASVS}. O MASVS organiza seus requisitos em
+grupos de controle, entre os quais se destacam, para este trabalho, o
+MASVS-PLATFORM (interação com a plataforma, comunicação entre processos e
+WebViews), o MASVS-NETWORK (comunicação de rede segura), o MASVS-CODE
+(qualidade de código e tratamento de entradas) e o MASVS-RESILIENCE
+(resistência à engenharia reversa e à adulteração). Parte das aplicações do
+corpus experimental, como as aplicações MSTG-Android-Java e
+MSTG-Android-Kotlin, foi desenvolvida justamente como material de apoio ao
+MASTG.
+ 
+\subsection{Mapeamento entre as categorias avaliadas e as referências}
+\label{subsec:mapeamento-normativo}
+ 
+A Tabela~\ref{tab:mapeamento-normativo} relaciona as dez categorias do
+gabarito de referência aos controles da ISO/IEC 27002:2022 e aos grupos do
+OWASP MASVS com os quais cada uma se relaciona. O mapeamento tem caráter
+indicativo: a detecção de uma condição pela ferramenta não implica o
+descumprimento de um controle, e a ausência de detecções não demonstra
+conformidade.
+ 
+\begin{table}[htbp]
+  \centering
+  \caption[Categorias avaliadas e referências normativas]{Relação entre as categorias avaliadas, os controles da ISO/IEC
+    27002:2022 e os grupos do OWASP MASVS.}
+  \label{tab:mapeamento-normativo}
+  \small
+  \begin{tabular}{p{4.2cm} p{5.2cm} p{3.6cm}}
+    \hline
+    \textbf{Categoria} & \textbf{Controles ISO/IEC 27002:2022} &
+      \textbf{Grupo OWASP MASVS} \\
+    \hline
+    Aplicação depurável & 8.25; 8.31 (separação dos ambientes de
+      desenvolvimento, teste e produção) & MASVS-RESILIENCE \\
+    Activity, Service, Receiver e Provider exportados & 8.26; 8.27; 8.3
+      (restrição de acesso à informação) & MASVS-PLATFORM \\
+    Deep link navegável & 8.26; 8.28 & MASVS-PLATFORM \\
+    Tráfego em texto claro & 8.24 (uso de criptografia); 8.26 &
+      MASVS-NETWORK \\
+    Risco de injeção SQL & 8.28 & MASVS-CODE \\
+    URL não confiável em WebView & 8.26; 8.28 & MASVS-PLATFORM \\
+    Execução de comando & 8.28 & MASVS-CODE \\
+    \hline
+    \multicolumn{3}{p{13.4cm}}{\footnotesize Controles transversais à
+      utilização da ferramenta: 8.8 (gestão de vulnerabilidades técnicas) e
+      8.29 (testes de segurança em desenvolvimento e aceitação).} \\
+    \hline
+  \end{tabular}
+ 
+  \vspace{2pt}
+  {\footnotesize Fonte: Elaborado pela autora com base em
+    \cite{ISO27002:2022} e \cite{OWASP:MASVS}.}
+\end{table}
+
+
+% =============================================================================
+% CAPÍTULO 3 — TRABALHOS RELACIONADOS
+% =============================================================================
+\chapter{Trabalhos Relacionados}
+\label{cap:relacionados}
+
+Nos últimos anos, diversas pesquisas e ferramentas foram desenvolvidas com o objetivo de identificar vulnerabilidades e comportamentos maliciosos em aplicações Android. Essas abordagens utilizam principalmente técnicas de análise estática e dinâmica para examinar arquivos APK, componentes exportados, permissões e fluxos de comunicação entre aplicações.
+
+\section{APK Auditor}
+
+\citeonline{apkauditor2015} propõem o APK Auditor, um sistema de detecção de malware Android baseado em análise estática de permissões 
+extraídas de arquivos APK. A ferramenta realiza a inspeção do arquivo AndroidManifest.xml e utiliza as permissões solicitadas pelas aplicações 
+para auxiliar na classificação entre aplicativos benignos e maliciosos.
+
+O sistema desenvolvido pelos autores utiliza um banco de assinaturas e mecanismos de análise automatizada para identificar padrões relacionados 
+a comportamentos potencialmente maliciosos. Segundo os autores, a ferramenta alcançou aproximadamente 88\% de precisão na detecção de malwares 
+Android \cite{apkauditor2015}.
+
+A proposta do APK Auditor possui relação direta com este trabalho, uma vez que ambos utilizam informações extraídas de arquivos APK para 
+realizar análise de segurança. Contudo, a análise baseada predominantemente em permissões, como a proposta pelo APK Auditor, fornece uma 
+visão limitada do comportamento efetivo da aplicação. Embora as permissões permitam identificar capacidades potencialmente sensíveis, 
+elas não descrevem integralmente os fluxos de comunicação entre componentes nem as regras de validação implementadas pela aplicação. 
+Dessa forma, vulnerabilidades relacionadas à lógica de interação entre componentes, como falhas envolvendo \textit{deep links}, Intent Injection ou 
+exposição inadequada de \textit{Content Providers}, podem não ser identificadas por abordagens centradas exclusivamente no conjunto de permissões solicitadas. 
+Essa lacuna é abordada neste trabalho pela SMALIRIS, que considera o estado de exportação dos componentes declarados no \texttt{AndroidManifest.xml} e o código responsável pelo tratamento das entradas e pela comunicação entre componentes.
+
+\section{ASAF: Android Static Analysis Framework}
+
+\citeonline{asaf2020} apresentam o Android Static Analysis Framework (ASAF), um framework voltado para análise estática de aplicações Android. O modelo organiza o processo de análise em diferentes etapas, incluindo coleta de APKs, descompilação, extração de características e construção de datasets para posterior classificação de aplicações.
+
+O framework proposto utiliza ferramentas de engenharia reversa para descompilar arquivos APK e realizar parsing de arquivos como AndroidManifest.xml, arquivos smali e código-fonte Java \cite{asaf2020}. Além disso, os autores apresentam a ferramenta ASParse, responsável pela extração automatizada de características relacionadas às aplicações Android.
+
+A principal contribuição do ASAF está na definição de uma arquitetura genérica para análise estática de aplicações Android, permitindo extensibilidade para diferentes contextos de segurança. Esse trabalho se relaciona diretamente com a proposta deste TCC, especialmente no processo de extração e análise de informações estruturais presentes em arquivos APK.
+
+\section{AndroHunter}
+
+Outra ferramenta relacionada ao contexto deste trabalho é o AndroHunter \cite{androhunter}, um toolkit voltado para análise de segurança em aplicações Android. A ferramenta oferece funcionalidades de análise estática e dinâmica, incluindo inspeção de arquivos APK, análise de AndroidManifest.xml, identificação de componentes exportados, análise de deep links e testes relacionados a intents e \textit{Content Providers}.
+
+Além disso, o AndroHunter disponibiliza módulos voltados para fuzzing, engenharia reversa e análise de tráfego de rede, permitindo a identificação de possíveis vulnerabilidades em aplicações Android.
+
+O AndroHunter tem foco em testes ofensivos e na análise prática de aplicações Android, e inclui etapas dinâmicas. A SMALIRIS, por sua vez, é puramente estática e concentra-se na identificação automatizada de condições de risco relacionadas à comunicação entre componentes e à exposição de funcionalidades internas. Para isso, correlaciona o manifesto, o código Smali e o fluxo de dados, sem executar a aplicação nem tentar explorar as condições encontradas.
+
+\section{MobSF}
+
+O Mobile Security Framework (MobSF) \cite{mobsf} é uma plataforma automatizada de análise de segurança para aplicações móveis Android e iOS. 
+A ferramenta realiza análise estática, dinâmica e testes de segurança em arquivos APK, fornecendo relatórios relacionados a permissões, 
+componentes exportados, APIs inseguras e possíveis vulnerabilidades.
+
+No contexto Android, o MobSF realiza inspeção de arquivos AndroidManifest.xml, análise de código-fonte decompilado e identificação de configurações 
+inseguras presentes na aplicação. Além disso, a ferramenta permite detectar práticas inseguras relacionadas ao armazenamento de dados, uso inadequado 
+de permissões e comunicação insegura.
+
+O MobSF apresenta forte relação com a proposta deste trabalho, pois realiza análise automatizada de APKs e abrange categorias de segurança que se sobrepõem às da SMALIRIS. Por se tratar de uma ferramenta de propósito geral, voltada à identificação de diferentes categorias de vulnerabilidades, sua análise não tem como objetivo determinar a explorabilidade prática de cada componente identificado. Neste trabalho, o MobSF é utilizado como ferramenta de comparação na avaliação experimental (Capítulo~\ref{cap:resultados}), considerando apenas as categorias equivalentes entre as duas soluções. A SMALIRIS, por sua vez, tem um escopo mais restrito, voltado à superfície de exposição associada a componentes exportados e \textit{deep links} e à correlação dessas informações com entradas externas e operações sensíveis no código. Dessa forma, busca-se complementar os resultados de ferramentas de propósito geral, e não substituí-las.
+
+Além das ferramentas apresentadas, estudos de revisão sistemática demonstram que a análise estática continua sendo uma das principais abordagens utilizadas 
+na identificação de vulnerabilidades e malwares em aplicações Android. Segundo \citeonline{pan2020}, técnicas de análise estática permitem identificar 
+características relevantes diretamente a partir dos arquivos APK, incluindo permissões, chamadas de API, componentes exportados e fluxos de comunicação entre aplicações.
+
+Alinhado às conclusões de \citeonline{pan2020}, este trabalho adota a análise estática por sua eficiência e baixo custo, mas reconhece que a ofuscação é um obstáculo real. Nesse sentido, a SMALIRIS parte do \texttt{AndroidManifest.xml}, que precisa permanecer legível pelo sistema operacional e, por isso, continua disponível mesmo em aplicações ofuscadas, para identificar os componentes exportados e os pontos de entrada. A análise do código Smali a partir desses pontos, por sua vez, pode ser limitada pela ofuscação, pela reflexão e pelo carregamento dinâmico de código, o que é considerado na discussão das limitações (Seção~\ref{sec:limitacoes-experimento}).
+
+Em relação às ferramentas discutidas neste capítulo, a SMALIRIS diferencia-se por combinar, em um mesmo processo estático, o estado efetivo de exportação dos componentes, a inspeção do código Smali, o rastreamento limitado de fluxo de dados e a modelagem de transições entre componentes, e por registrar, para cada resultado, as evidências e as limitações que sustentam a conclusão.
+
+\section{AndroBugs Framework}
+\label{sec:androbugs}
+
+
+O AndroBugs Framework é uma ferramenta de análise estática
+voltada à identificação de potenciais vulnerabilidades e
+configurações de segurança inadequadas em aplicações
+Android \cite{androbugs}. O código-fonte e as versões distribuídas estão disponíveis no repositório oficial da ferramenta (\url{https://github.com/AndroBugs/AndroBugs_Framework}). Sua abordagem consiste na inspeção
+de características do arquivo APK, incluindo configurações
+do manifesto, permissões, componentes exportados e padrões
+de utilização de APIs.
+
+Os resultados são apresentados por meio de vetores de
+análise, identificados individualmente e classificados em
+quatro níveis de severidade: \textit{Critical},
+\textit{Warning}, \textit{Notice} e \textit{Info}.
+
+Entre as verificações realizadas pela ferramenta estão
+a exposição de componentes, a utilização de operações
+sensíveis, configurações de comunicação, armazenamento
+de dados e características relacionadas à segurança de
+\textit{WebViews}.
+
+Diferentemente da abordagem adotada pela SMALIRIS, a
+presença de determinados padrões nos relatórios do
+AndroBugs não implica, necessariamente, a confirmação
+de um fluxo entre uma entrada externa e uma operação
+sensível.
+
+Sua inclusão na avaliação experimental permite discutir
+as diferenças entre a identificação de padrões de
+segurança e a correlação de evidências provenientes do
+manifesto e do código da aplicação.
+
+\section{reAVS e apkAnalyzer}
+A reAVS extrai a superfície de exposição do manifesto e emprega heurísticas de contaminação para investigar padrões no código. Os modos Fast e Deep utilizam o mesmo tipo de inventário do manifesto, enquanto a análise de código utiliza propagação linear intraprocedural em Fast e grafos de fluxo de controle com propagação interprocedural em Deep D3. A SMALIRIS relaciona a exposição do componente, os pontos de entrada e os argumentos das operações sensíveis segundo regras próprias. A correspondência entre achados exige, portanto, exame das evidências de cada categoria \cite{reavs_codigo}.
+
+O apkAnalyzer foi investigado em modo estático local. Duas tentativas com o AndroGoat produziram registros da avaliação preliminar. A inspeção de suas regras não estabeleceu uma correspondência suficiente com os três critérios do gabarito que exigem acompanhar dados externos até SQL, \textit{WebView} ou execução de comandos. Sua participação ficou restrita a essa investigação \cite{apkanalyzer_codigo}.
+
+\section{Ferramentas de análise de fluxo de dados}
+
+Além das ferramentas apresentadas, a literatura reúne ferramentas
+dedicadas à análise de fluxo de dados em aplicações Android, como o
+FlowDroid \cite{arzt_flowdroid}, o IccTA \cite{li2015iccta} e o
+Amandroid \cite{wei2014amandroid}. O FlowDroid realiza análise de
+contaminação sensível ao ciclo de vida dos componentes, enquanto o IccTA
+e o Amandroid estendem esse tipo de análise à comunicação entre
+componentes. Essas ferramentas foram concebidas principalmente para
+detectar vazamentos de dados privados, isto é, fluxos em que uma
+informação sensível do dispositivo alcança um canal de saída. As
+categorias de código avaliadas neste trabalho seguem a direção oposta:
+uma entrada externa não confiável alcança uma operação sensível, como
+uma consulta SQL ou o carregamento de uma URL. Além disso, essas
+ferramentas não avaliam as configurações do \texttt{AndroidManifest.xml}
+que compõem sete das dez categorias comparadas. Por esses motivos, a
+comparação experimental foi realizada com o MobSF, que cobre as
+categorias de manifesto e produz relatórios estruturados. A comparação
+das categorias de código com ferramentas de análise de contaminação,
+configuradas com fontes e destinos equivalentes, permanece como
+trabalho futuro.
+
+Durante a preparação do experimento, também foram realizadas
+execuções preliminares com o FlowDroid, versão 2.15.1
+\cite{flowdroid_release}, visando investigar sua utilização
+como ferramenta adicional de comparação.
+
+
+Embora a ferramenta tenha concluído a análise de parte
+dos APKs testados, foram observadas interrupções associadas
+ao consumo de memória e dificuldades na conclusão de
+determinadas análises, mesmo após ajustes na versão do
+Java e na quantidade de memória disponibilizada à máquina
+virtual.
+
+Diante das limitações computacionais do ambiente experimental
+e da impossibilidade de concluir uma avaliação uniforme
+sobre todo o corpus nas condições testadas, optou-se por
+não incluir os resultados do FlowDroid na comparação
+quantitativa final.
+
+A utilização de ferramentas de análise de contaminação
+configuradas com fontes e destinos equivalentes permanece
+como possibilidade de extensão da avaliação experimental.
+
+% =============================================================================
+% CAPÍTULO 4 — METODOLOGIA
+% =============================================================================
+\chapter{Metodologia}
+\label{cap:metodologia}
+Este capítulo descreve a classificação da pesquisa, a arquitetura e as etapas de análise da SMALIRIS e o procedimento adotado na avaliação experimental, que compreende o corpus, o gabarito de referência, o ambiente de execução e as métricas utilizadas.
+
+\section{Classificação da pesquisa}
+
+Esta pesquisa caracteriza-se como aplicada, visto que há o
+desenvolvimento de um software. Além disso, é classificada
+como quantitativa, pois utiliza números e métricas para
+avaliar os resultados coletados. Por fim, apresenta caráter
+experimental e comparativo, porque há a execução da SMALIRIS
+e da ferramenta MobSF sobre o mesmo conjunto de APKs, a fim
+de comparar os resultados a um gabarito de referência.
+A avaliação inclui, complementarmente, a execução do
+AndroBugs Framework sobre o mesmo corpus, permitindo
+discutir as diferenças de escopo entre as ferramentas.
+O experimento inclui ainda um grupo de controle, formado
+pela própria SMALIRIS executada sem o rastreamento de fluxo
+de dados, e a aplicação de testes estatísticos às diferenças
+observadas, conforme o desenho descrito na
+Seção~\ref{subsec:desenho-experimento}.
+
+Como método principal, optou-se pela análise estática, devido à sua capacidade de identificar características estruturais e possíveis vulnerabilidades diretamente a partir dos arquivos APK, sem a necessidade de execução da aplicação. Segundo \citeonline{li2017static}, técnicas de análise estática permitem examinar elementos como AndroidManifest.xml, permissões, bytecode e chamadas de API, sendo amplamente utilizadas em pesquisas voltadas à segurança de aplicações Android.
+
+Ademais, a análise estática apresenta vantagens relacionadas ao baixo custo computacional e à possibilidade de automatização do processo de inspeção. Embora técnicas dinâmicas permitam observar o comportamento da aplicação em tempo de execução, elas frequentemente demandam ambientes controlados e maior complexidade de implementação \cite{li2017static}.
+
+\section{Arquitetura da SMALIRIS}
+
+A SMALIRIS (\textit{Static Manifest Analysis and Low-level Instruction Risk Inspection System}) caracteriza-se como uma ferramenta modular de análise estática voltada para aplicações Android. Seu objetivo principal é identificar configurações relevantes para a segurança no arquivo \texttt{AndroidManifest.xml}, examinar as instruções Smali alcançáveis a partir de componentes exportados e correlacionar essas evidências para rastrear possíveis fluxos de dados controlados externamente.
+
+Como decisão de projeto, optou-se por separar as interfaces de interação do mecanismo central de análise, denominado \texttt{AnalysisPipeline}. A utilização da ferramenta pode ocorrer por meio de uma interface de linha de comando, empregada nos experimentos automatizados em lote sobre o corpus de APKs, ou por uma interface web local desenvolvida com Streamlit, destinada à submissão dos artefatos e à visualização interativa dos resultados. Ambas as formas de execução utilizam o mesmo núcleo de análise, garantindo padronização e consistência nos resultados obtidos.
+
+Desenvolvida em Python, a ferramenta utiliza o Apktool para realizar a engenharia reversa e a extração estrutural das aplicações. A partir desse processo, a arquitetura da SMALIRIS executa sete macroetapas sequenciais: (1) recebimento do APK e definição das configurações; (2) descompilação por meio do Apktool; (3) análise estrutural do manifesto; (4) localização das classes Smali e identificação dos pontos de entrada; (5) análise do grafo de chamadas e dos fluxos de dados; (6) modelagem das comunicações entre componentes e correlação dos candidatos de risco; e (7) geração dos relatórios.
+
+A Figura \ref{fig:arquitetura_smaliris} ilustra o fluxo de atividades dessa arquitetura. Por se tratar de uma abordagem puramente estática, a SMALIRIS não executa o aplicativo nem tenta explorar as condições identificadas. Portanto, seus resultados representam achados de configuração, evidências extraídas do código e candidatos de risco que exigem revisão para a confirmação de uma vulnerabilidade.
+
+\begin{figure}[H]
+\centering
+\caption{Fluxo de atividades da arquitetura implementada na SMALIRIS.}
+\label{fig:arquitetura_smaliris}
+\begin{tikzpicture}[node distance=0.45cm]
+
+  % ---------- início
+  \node[circle, fill=fxBanda, minimum size=0.42cm, inner sep=0pt] (ini) at (0,0) {};
+
+  % ---------- Etapa 1
+  \node[fxbanda, below=0.45cm of ini] (b1) {Etapa 1: Entrada e configuração};
+  \node[fxcaixa=fxVerde, text width=4.75cm, below=0.35cm of b1] (pipe)
+    {\fxtit{AnalysisPipeline}\\[2pt]Recebe o APK, calcula o SHA-256\\e aplica a profundidade máxima};
+  \node[fxcaixa=fxAzul, text width=4.75cm, left=0.35cm of pipe] (cli)
+    {\fxtit{Linha de comando}\\[2pt]\texttt{main.py}\\Execução individual ou em lote};
+  \node[fxcaixa=fxAzul, text width=4.75cm, right=0.35cm of pipe] (web)
+    {\fxtit{Interface web local}\\[2pt]Streamlit\\Submissão e visualização};
+  \draw[fxseta] (cli) -- (pipe);
+  \draw[fxseta] (web) -- (pipe);
+  \draw[fxseta] (ini) -- (b1);
+
+  % ---------- Etapa 2
+  \node[fxbanda, below=0.45cm of pipe] (b2) {Etapa 2: Engenharia reversa};
+  \node[fxcaixa=fxCinza, text width=5.6cm, below=0.35cm of b2, xshift=-3.75cm] (apk)
+    {\fxtit{APKReverseEngineer}\\[2pt]Aciona o Apktool 3.0.2\\Registra duração e falhas};
+  \node[fxcaixa=fxCinza, text width=5.6cm, below=0.35cm of b2, xshift=3.75cm] (estr)
+    {\fxtit{Estrutura descompilada}\\[2pt]\texttt{AndroidManifest.xml}\\\texttt{res/}, \texttt{smali/} e \texttt{smali\_classesN/}};
+  \draw[fxseta] (apk) -- (estr);
+
+  % ---------- Etapa 3
+  \node[fxbanda, below=0.45cm of $(apk.south)!0.5!(estr.south)$] (b3) {Etapa 3: Análise estrutural do manifesto};
+  \node[fxcaixa=fxVerde, text width=4.75cm, below=0.35cm of b3] (man)
+    {\fxtit{ManifestAnalyzer}\\[2pt]Interpreta regras explícitas\\e implícitas do Android};
+  \node[fxcaixa=fxAzul, text width=4.75cm, left=0.35cm of man] (conf)
+    {\fxtit{Configuração da aplicação}\\[2pt]SDK, permissões, \textit{debuggable}\\e tráfego em texto claro};
+  \node[fxcaixa=fxAzul, text width=4.75cm, right=0.35cm of man] (sup)
+    {\fxtit{Superfície de entrada}\\[2pt]Componentes exportados,\\\textit{deep links} e filtros de URI};
+  \draw[fxseta] (man) -- (conf);
+  \draw[fxseta] (man) -- (sup);
+
+  % ---------- Etapa 4
+  \node[fxbanda, below=0.45cm of man] (b4) {Etapa 4: Localização e inspeção do código Smali};
+  \node[fxcaixa=fxCinza, text width=4.75cm, below=0.35cm of b4] (cg)
+    {\fxtit{CallGraphAnalyzer}\\[2pt]Percorre os métodos alcançáveis\\até a profundidade configurada};
+  \node[fxcaixa=fxCinza, text width=4.75cm, left=0.35cm of cg] (loc)
+    {\fxtit{SmaliLocator}\\[2pt]Localiza classes \textit{multidex}\\e identifica \textit{entry points}};
+  \node[fxcaixa=fxCinza, text width=4.75cm, right=0.35cm of cg] (code)
+    {\fxtit{CodeAnalyzer}\\[2pt]Consulta o catálogo de APIs:\\fontes, validações e operações};
+  \draw[fxseta] (loc) -- (cg);
+  \draw[fxseta] (cg) -- (code);
+
+  % ---------- Etapa 5
+  \node[fxbanda, below=0.45cm of cg] (b5) {Etapa 5: Fluxo de dados e transições IPC};
+  \node[fxcaixa=fxAzul, text width=6.3cm, minimum height=1.95cm, below=0.35cm of b5, xshift=-3.95cm] (df)
+    {\fxtit{DataFlowAnalyzer}\\[2pt]Registradores, campos, \textit{arrays}, contêineres\\e \textit{callbacks} entre métodos\\[1pt]\texttt{external} $\cdot$ \texttt{interface} $\cdot$ \texttt{constant} $\cdot$ \texttt{unknown}};
+  \node[fxcaixa=fxAzul, text width=6.3cm, minimum height=1.95cm, below=0.35cm of b5, xshift=3.95cm] (ipc)
+    {\fxtit{Modelagem de \textit{Intent} e IPC}\\[2pt]\textit{Intent} explícita, implícita ou desconhecida;\\destino, componente, \textit{action} e \textit{data}\\[1pt]\texttt{startActivity} $\cdot$ \texttt{startService} $\cdot$ \texttt{sendBroadcast}};
+  \draw[fxseta] (df) -- (ipc);
+
+  % ---------- Etapa 6
+  \node[fxbanda, below=0.45cm of $(df.south)!0.5!(ipc.south)$] (b6) {Etapa 6: Correlação dos candidatos de risco};
+  \node[fxcaixa=fxVerde, text width=11cm, below=0.35cm of b6] (risk)
+    {\fxtit{RiskCorrelator}\\[2pt]Combina exposição, ponto de entrada, fluxo confirmado e operação sensível;\\consolida duplicados e atribui severidade, confiança, evidências e recomendações};
+
+  % ---------- Etapa 7
+  \node[fxbanda, below=0.45cm of risk] (b7) {Etapa 7: Validação e geração dos relatórios};
+  \node[fxcaixa=fxVerde, text width=4.75cm, below=0.35cm of b7, minimum height=1.25cm] (json)
+    {\fxtit{Relatório estruturado}\\[2pt]\texttt{manifest\_analysis.json}};
+  \node[fxcaixa=fxCinza, text width=4.75cm, left=0.35cm of json, minimum height=1.25cm] (val)
+    {\fxtit{validate\_report()}\\[2pt]Validação pelo \textit{schema} versionado};
+  \node[fxcaixa=fxCinza, text width=4.75cm, right=0.35cm of json, minimum height=1.25cm] (html)
+    {\fxtit{ReportGenerator}\\[2pt]\texttt{analysis\_report.html}};
+  \draw[fxseta] (val) -- (json);
+  \draw[fxseta] (json) -- (html);
+
+  % ---------- fim
+  \node[circle, draw=fxBanda, line width=1.2pt, minimum size=0.48cm, inner sep=0pt,
+        below=0.45cm of json] (fim) {};
+  \node[circle, fill=fxBanda, minimum size=0.26cm, inner sep=0pt] at (fim) {};
+  \draw[fxseta] (json) -- (fim);
+
+\end{tikzpicture}
+
+\small Fonte: Elaborado pela autora (2026).
+\end{figure}
+
+
+\section{Etapas do processo de análise}
+
+Esta seção detalha as etapas apresentadas na Figura~\ref{fig:arquitetura_smaliris}, com ênfase nas decisões que afetam a classificação dos resultados.
+
+\subsection{Entrada, descompilação e análise do manifesto}
+
+O APK pode ser submetido pela interface web ou pela linha de comando. Entre os parâmetros configuráveis está a profundidade máxima do grafo de chamadas, fixada em sete níveis nos experimentos. Antes da descompilação, a ferramenta calcula o SHA-256 do artefato, que o identifica de forma inequívoca no relatório. Em seguida, o Apktool extrai o \texttt{AndroidManifest.xml}, os recursos e o código Smali, inclusive em estruturas \textit{multidex}. Se a descompilação falhar ou o manifesto não for encontrado, a execução é interrompida.
+
+Do manifesto são extraídos o pacote, as versões mínima e alvo do SDK, as permissões, a configuração de tráfego em texto claro, o atributo \texttt{android:debuggable}, os filtros de \textit{Intent}, os \textit{deep links} e os componentes declarados. Quando as versões do SDK não constam do manifesto decodificado, são recuperadas do arquivo \texttt{apktool.yml}, e a origem de cada informação é registrada.
+
+A ferramenta determina o estado efetivo de exportação de \textit{Activities}, \textit{Activity Aliases}, \textit{Services}, \textit{Broadcast Receivers} e \textit{Content Providers}, considerando tanto o atributo \texttt{android:exported} quanto as regras implícitas da plataforma, que dependem do tipo do componente, da presença de filtros de \textit{Intent} e da versão alvo do SDK. Para aplicações com \textit{target SDK} igual ou superior a 31, a ausência do atributo em componentes com filtros de \textit{Intent} é registrada como configuração inválida. Nos \textit{Content Providers}, também são consideradas as permissões de leitura, escrita, URI e caminho.
+
+\subsection{Inspeção do código Smali}
+
+Para cada componente exportado, a ferramenta localiza a classe Smali correspondente e identifica os métodos que funcionam como pontos de entrada, como \texttt{onCreate} e \texttt{onNewIntent} em \textit{Activities}, \texttt{onStartCommand} e \texttt{onBind} em \textit{Services}, \texttt{onReceive} em \textit{Broadcast Receivers} e \texttt{query}, \texttt{insert}, \texttt{update}, \texttt{delete}, \texttt{call} e \texttt{openFile} em \textit{Content Providers}. A partir de cada ponto de entrada, é construído um grafo limitado de chamadas, que registra os métodos alcançados, as chamadas não resolvidas e as chamadas interrompidas pelo limite de profundidade.
+
+As instruções dos métodos alcançados são comparadas com um catálogo versionado de APIs, que as classifica em fontes de entrada (dados de \textit{Intents}, \textit{Bundles}, URIs, área de transferência e campos da interface), possíveis validações (comparações de texto, expressões regulares e verificações de esquema, de host, de permissão ou de identidade do chamador) e operações sensíveis (arquivos, bancos de dados, \textit{Content Providers}, rede, \textit{WebView}, mensagens, execução de comandos e comunicação entre componentes). Cada evidência registra a API, o arquivo, o método, a linha, a instrução, a profundidade e a cadeia de chamadas. Isoladamente, nem a presença de uma validação comprova que a entrada esteja protegida, nem a presença de uma operação sensível demonstra uma vulnerabilidade.
+
+\subsection{Fluxo de dados e transições IPC}
+\label{subsec:fluxo-dados-smaliris}
+\label{subsec:ipc}
+
+Para verificar se valores de fontes externas alcançam argumentos de operações sensíveis, a SMALIRIS realiza um rastreamento estático limitado do fluxo de dados sobre os registradores Smali. O analisador acompanha movimentações entre registradores, argumentos e retornos de métodos internos, campos de instância e estáticos, elementos de arrays, contêineres como \textit{Intent}, \textit{Bundle} e \textit{ContentValues}, e valores capturados por determinados \textit{callbacks} sintéticos. Os argumentos críticos são classificados como \texttt{external-tainted}, \texttt{interface-tainted}, \texttt{constant} ou \texttt{unknown}, conforme a origem do valor.
+
+Quando a dependência entre uma fonte externa e uma operação sensível é identificada, o fluxo é registrado como confirmado dentro do modelo estático suportado, juntamente com as possíveis validações aplicadas ao valor no caminho. Um fluxo confirmado indica apenas a existência de uma dependência entre registradores, campos, arrays ou contêineres, e não comprova que a condição seja explorável nem que a validação seja insuficiente.
+
+No mesmo módulo, as chamadas \texttt{startActivity}, \texttt{startService} e \texttt{sendBroadcast} são modeladas como transições IPC. A partir do construtor da \textit{Intent} e de métodos como \texttt{setClass}, \texttt{setComponent}, \texttt{setAction} e \texttt{setData}, a ferramenta classifica a \textit{Intent} como explícita, implícita ou desconhecida e registra o destino, a ação, os dados e a origem desses seletores. Uma \textit{Intent} explícita para um componente interno constante não gera candidato de risco. Para isso, algum seletor deve apresentar indício de controle externo, e a confiança do candidato não pode superar a do fluxo que o sustenta.
+
+\subsection{Correlação dos candidatos de risco e geração dos relatórios}
+
+O módulo de correlação combina o estado de exportação e as permissões do componente, o ponto de entrada, as fontes e validações encontradas, as operações sensíveis alcançáveis, os fluxos confirmados, a classificação dos argumentos críticos e as características das transições IPC. Os candidatos são consolidados por componente e ponto de entrada, e um fluxo confirmado tem prioridade sobre correlações baseadas apenas na coocorrência de fontes e operações. Valores provenientes somente da interface da própria aplicação não geram, isoladamente, candidatos de abuso de componentes exportados; argumentos comprovadamente constantes não mantêm correlação com fontes externas; e argumentos de origem desconhecida são mantidos para revisão com severidade reduzida. Cada candidato registra severidade, confiança, regras participantes, evidências, situação do fluxo, recomendações e limitações, e não constitui um veredito definitivo.
+
+Ao final, a ferramenta gera um relatório JSON, utilizado nos experimentos, e um relatório HTML navegável, destinado à revisão humana, com as informações do APK, os componentes e seus estados de exportação, as evidências, os fluxos, as transições IPC e os candidatos de risco. O relatório JSON é validado por um esquema versionado antes de ser gravado e registra, para permitir a reprodução, as versões da ferramenta, do catálogo de APIs e do esquema, o SHA-256 do APK, a versão do Apktool, a configuração utilizada e os tempos de execução. A confirmação de uma vulnerabilidade a partir desses resultados exige revisão manual ou validação dinâmica complementar.
+
+\section{Procedimento de avaliação experimental}
+\label{sec:avaliacao-experimental}
+
+A avaliação experimental consiste em executar a SMALIRIS e o MobSF sobre um mesmo conjunto de APKs e comparar as classificações de cada ferramenta com um gabarito de referência. Inclui também uma avaliação descritiva complementar do AndroBugs Framework sobre o mesmo corpus. Esta seção descreve o desenho do experimento, o corpus, a construção do gabarito, o ambiente de execução, as métricas e a análise estatística. Os resultados são apresentados no Capítulo~\ref{cap:resultados}.
+
+\subsection{Desenho do experimento}
+\label{subsec:desenho-experimento}
+
+A avaliação foi organizada em duas etapas. O experimento original, planejado
+segundo os princípios da experimentação em engenharia de software
+\cite{wohlin_experimentation_2002}, avaliou a SMALIRIS em dez categorias de
+segurança de aplicações Android. Em uma etapa posterior, investigou-se quais
+dessas categorias também podiam ser identificadas a partir das evidências
+registradas pela reAVS. Essa investigação definiu o escopo do experimento
+complementar.
+
+\textbf{Objetivo e unidade de decisão.}
+O experimento original teve por objetivo avaliar os acertos e os erros da
+SMALIRIS em relação ao gabarito, comparar suas classificações
+com as do MobSF e examinar as diferenças decorrentes da configuração de
+ablação da SMALIRIS. A unidade de decisão foi o par (APK, categoria),
+identificado pelo SHA-256 do APK e pelo identificador da categoria.
+O cruzamento de 30 APKs com dez categorias produziu 300 decisões binárias
+por configuração. Desse total, 210 correspondem às sete categorias de
+manifesto e configuração e 90 às três categorias de código.
+
+\textbf{Configurações do experimento original.}
+A variável independente foi a configuração de análise. As três configurações
+foram avaliadas sobre o mesmo corpus e o mesmo gabarito.
+
+\begin{itemize}
+    \item \textbf{C1 -- SMALIRIS completa.}
+    A ferramenta foi executada com o rastreamento de fluxo de dados
+    habilitado. Para as categorias de código, o comparador aplicou a regra
+    \texttt{fluxo\_confirmado}. Quando um candidato apresenta evidência de
+    fluxo confirmado, o comparador associa o marcador
+    \texttt{CONFIRMED-SINK} às APIs sensíveis registradas nesse candidato.
+    A classificação da categoria depende da correspondência entre o destino
+    marcado e o padrão definido no catálogo comparativo.
+
+    \item \textbf{C2 -- SMALIRIS com ablação do fluxo de dados.}
+    A ferramenta foi executada separadamente com a opção
+    \texttt{-{}-sem-fluxo-dados}, com registro de execução e relatórios
+    próprios. Nas categorias de código, o comparador aplicou a regra
+    \texttt{alcance\_estatico}. Essa regra exige a contribuição de
+    \texttt{RISK-CODE-001}, seja como regra principal, seja entre as regras
+    que compõem um candidato consolidado. O comparador associa o marcador
+    \texttt{STATIC-REACH-SINK} às operações sensíveis alcançadas e verifica
+    sua correspondência com a categoria. A coocorrência de uma fonte e uma
+    operação sensível no mesmo subgrafo, assim como a identificação isolada
+    de um contexto de \textit{deep link}, é insuficiente para uma decisão
+    positiva por essa regra.
+
+    \item \textbf{C3 -- MobSF.}
+    Os relatórios do MobSF foram normalizados conforme as regras de cada
+    categoria no catálogo comparativo. O comparador utilizou atributos do
+    relatório, inventários de componentes, contagens ou alertas e confrontou
+    a decisão resultante com o gabarito.
+\end{itemize}
+
+Os 30 relatórios de C1 e os 30 de C2 registram a versão 1.1.0 da SMALIRIS,
+a versão 1.0.0 do catálogo de APIs e a profundidade máxima de sete níveis
+para o grafo de chamadas. O rastreamento de fluxo consta como habilitado
+em todos os relatórios de C1 e desabilitado em todos os de C2. Como a
+modelagem das transições de comunicação entre componentes (IPC) depende
+do rastreamento realizado pelo \texttt{DataFlowAnalyzer}
+(Seção~\ref{subsec:ipc}), a ablação também afeta essa etapa. Em C2, as
+chamadas de comunicação continuam registradas como operações do catálogo,
+mas as transições dependentes da análise da \textit{Intent} e de seus
+seletores deixam de ser modeladas. A comparação entre C1 e C2 avalia,
+portanto, o efeito conjunto da desativação do rastreamento, de sua
+repercussão na modelagem de IPC e da mudança na regra de classificação
+das categorias de código.
+
+\textbf{Desenho do experimento complementar.}
+Após a investigação da reAVS, as dez categorias originais foram examinadas
+quanto à definição do gabarito, à regra implementada por cada ferramenta e
+à evidência disponível nos relatórios nativos. Duas categorias de manifesto
+admitiram normalização com equivalência condicionada ao corpus estudado.
+A categoria \texttt{EXPORTED\_PROVIDER} indica a presença de ao menos um
+\textit{content provider} explicitamente exportado. A categoria
+\texttt{BROWSABLE\_DEEP\_LINK} exige que a ação \texttt{VIEW}, a categoria
+\texttt{BROWSABLE} e um esquema de URI ocorram no mesmo filtro de
+\textit{Intent}.
+
+Nesse recorte, a SMALIRIS completa (C1) foi comparada com a
+\textbf{reAVS Fast (C4)} e a \textbf{reAVS Deep D3 (C5)}. Em C5, o
+parâmetro de profundidade da reAVS foi fixado em três. As decisões de
+C4 e C5 foram obtidas dos inventários de manifesto presentes nos relatórios
+JSON. A seleção das categorias e a definição das regras de normalização
+ocorreram após a inspeção do corpus. Na aplicação automatizada dessas
+regras, o adaptador classificou cada par (APK, categoria) a partir da
+evidência nativa; o comparador consultou o rótulo esperado apenas na etapa
+subsequente de avaliação.
+
+A conferência das saídas de C1 e C2, pareadas por SHA-256 e categoria,
+mostrou que \textbf{as 210 decisões de manifesto e configuração coincidiram
+entre as duas configurações}. Como as duas categorias selecionadas para o
+experimento complementar pertencem a esse conjunto, C1 representa a
+SMALIRIS nesse recorte. O MobSF participa como referência descritiva
+complementar. Para providers, seu inventário não assegura que a exportação
+tenha sido declarada explicitamente. Para \textit{deep links}, a agregação
+por componente pode reunir informações de filtros distintos. Essas diferenças
+também delimitam a interpretação das decisões de C3 nas respectivas categorias
+do experimento original.
+
+\textbf{Pareamento e disponibilidade.}
+O conjunto complementar foi formado pela interseção das chaves
+(APK, categoria) com relatório válido e classificação determinável em C1,
+C4 e C5. A ausência de relatório foi registrada como indisponibilidade da
+execução. Com esse critério, o conjunto comum reuniu 29 APKs e 58 decisões
+por configuração. O Feeder permaneceu no corpus original e na avaliação
+operacional da reAVS. A indisponibilidade de seu relatório em C5 implicou
+a exclusão das duas decisões correspondentes no recorte pareado das três
+configurações.
+
+\textbf{Medidas e questões avaliadas.}
+Os totais de verdadeiros positivos (VP), falsos positivos (FP), falsos
+negativos (FN) e verdadeiros negativos (VN) fundamentaram o cálculo da
+precisão, da revocação, da medida F1 e da acurácia, conforme a
+Seção~\ref{sec:metricas-avaliacao}. No experimento original, as medidas
+foram calculadas para o conjunto geral, por escopo e por categoria.
+A hipótese apresentada na Seção~\ref{sec:problema-hipotese} orientou duas
+questões:
+
+\begin{enumerate}
+    \item A diferença de acertos entre a SMALIRIS completa (C1) e o MobSF
+    (C3) é estatisticamente significativa nas 300 decisões do experimento
+    original?
+
+    \item A diferença de acertos entre a SMALIRIS completa (C1) e a
+    configuração com ablação (C2) é estatisticamente significativa nas
+    90 decisões das categorias de código?
+\end{enumerate}
+
+O experimento complementar acrescentou uma questão descritiva: em que
+medida C1, C4 e C5 concordam entre si e com o gabarito na identificação
+de providers explicitamente exportados e de \textit{deep links} navegáveis?
+A concordância entre as configurações foi examinada comparando-se as
+classificações atribuídas às mesmas chaves. Os acertos e erros foram
+apurados pelo confronto de cada classificação com o rótulo de referência.
+A interpretação se restringe às duas propriedades de manifesto e ao
+conjunto de APKs em que a normalização foi validada.
+
+\textbf{Coleta, controle e rastreabilidade.}
+Foram registrados o SHA-256 de cada APK, a identificação do gabarito, as
+versões das ferramentas e dos catálogos, os parâmetros de execução e os
+diretórios dos relatórios. As condições de execução são apresentadas na
+Tabela~\ref{tab:ambiente-experimental}. O comparador original processou os
+relatórios de C1, C2 e C3. Para o experimento complementar, o adaptador da
+reAVS e o comparador ampliado foram implementados em diretório separado e
+processaram os relatórios já produzidos. A conferência final incluiu a
+verificação dos hashes do gabarito e do comparador original e a reprodução
+das decisões complementares por SHA-256 e categoria.
+
+\textbf{Estratificação por versão alvo do Android.}
+Como parte das regras de configuração da plataforma depende da versão alvo
+da aplicação, os valores de \texttt{minSdkVersion} e
+\texttt{targetSdkVersion} de cada APK foram extraídos dos relatórios da
+SMALIRIS. No experimento original, as categorias de manifesto também foram examinadas
+em três faixas de \texttt{targetSdkVersion}: até 27, de 28 a 30 e 31 ou
+superior.
+
+\textbf{Avaliação descritiva do AndroBugs.}
+O AndroBugs Framework, versão 1.0.0 para Windows, foi executado sobre os
+30 APKs para caracterizar seus vetores de análise e discutir as diferenças
+de escopo entre as ferramentas. Seus resultados operacionais e a
+distribuição dos vetores foram examinados de forma descritiva. A
+equivalência desses vetores com as dez categorias do gabarito não foi
+estabelecida.
+
+\subsection{Caracterização do corpus experimental}
+\label{sec:caracterizacao-corpus}
+
+O corpus experimental foi composto por 30 arquivos APK. Para organizar os
+experimentos, os arquivos foram divididos em três grupos com dez aplicações
+cada:
+
+\begin{itemize}
+    \item \textbf{aplicações reais de código aberto}: utilizadas para observar
+    o comportamento das ferramentas em aplicações que não foram desenvolvidas
+    especificamente para testes de segurança;
+    \item \textbf{aplicações deliberadamente vulneráveis}: utilizadas por
+    apresentarem falhas e configurações inseguras inseridas para fins de ensino,
+    treinamento e pesquisa;
+    \item \textbf{casos do DroidBench}: utilizados como casos
+    controlados para avaliar comportamentos específicos
+    relacionados à propagação de dados, à comunicação entre
+    componentes e à sensibilidade a campos e estruturas de
+    dados \cite{droidbench,arzt_flowdroid}.
+\end{itemize}
+
+Essa divisão permitiu avaliar as ferramentas em diferentes situações. As
+aplicações reais aumentam a diversidade do corpus. As aplicações vulneráveis
+fornecem uma quantidade maior de casos positivos. Por fim, os casos do
+DroidBench apresentam exemplos menores e direcionados a comportamentos
+específicos da análise estática.
+
+A Tabela \ref{tab:corpus-apks} apresenta os arquivos utilizados. Quando o nome
+do APK continha uma versão ou um código de versão, essa informação foi mantida.
+Nos outros casos, a versão foi registrada como não informada. Além disso, o
+SHA-256 foi utilizado para identificar exatamente cada arquivo analisado.
+
+{\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{
+    >{\raggedright\arraybackslash}p{0.04\textwidth}
+    >{\raggedright\arraybackslash}p{0.12\textwidth}
+    >{\raggedright\arraybackslash}p{0.31\textwidth}
+    >{\raggedright\arraybackslash}p{0.45\textwidth}}
+\caption{Composição e identificação do corpus experimental.}
+\label{tab:corpus-apks}\\
+\toprule
+\textbf{N.} & \textbf{Grupo} & \textbf{APK e versão/identificador} & \textbf{SHA-256} \\
+\midrule
+\endfirsthead
+
+\multicolumn{4}{c}{\tablename\ \thetable{} -- continuação} \\
+\toprule
+\textbf{N.} & \textbf{Grupo} & \textbf{APK e versão/identificador} & \textbf{SHA-256} \\
+\midrule
+\endhead
+
+\midrule
+\multicolumn{4}{r}{Continua na próxima página} \\
+\endfoot
+
+\bottomrule
+\endlastfoot
+
+1 & Real & \path{ch.blinkenlights.android.vanilla_13200.apk} (13200) & \seqsplit{0150f08387032ed3d5a5952dbe13646bff2878f01c2c9267e6dc32ecb8747003} \\
+2 & Real & \path{com.beemdevelopment.aegis_82.apk} (82) & \seqsplit{0eecec45de0da3ff1358004b51e2960d9178551643a6ed44f6496ea9ec999c19} \\
+3 & Real & \path{com.darkempire78.opencalculator_53.apk} (53) & \seqsplit{2642613868a8a80f0ce963a4863bc153e7281b97b3bbdf36ca92a99dded7134a} \\
+4 & Real & \path{com.nononsenseapps.feeder_4113.apk} (4113) & \seqsplit{0aa5eb094f94ca29ab7956d75b9e5d7c19785ebdac74b9ae512930084338bf3c} \\
+5 & Real & \path{de.baumann.browser_159.apk} (159) & \seqsplit{3cb274f869f777c8b420fd55a822eca72e11e22906161b07accd19b5c8be7b36} \\
+6 & Real & \path{de.danoeh.antennapod_3120295.apk} (3120295) & \seqsplit{3f43a4337a693cdb49141afe06cb596e88c796009ed77bff51e9444ce2d1ebfc} \\
+7 & Real & \path{me.zhanghai.android.files_40.apk} (40) & \seqsplit{2fe900bf43d725b655008d438f5ca46d0da0f301e3784403b5b96c3fc2df6e8a} \\
+8 & Real & \path{net.gsantner.markor_163.apk} (163) & \seqsplit{3f9f260dc3e32a1281cb8803eea6f926eef897579f68a5d35f922523974b84b9} \\
+9 & Real & \path{org.fdroid.basic_2000050.apk} (2000050) & \seqsplit{3d8d150d66a7b49788143104a7280c74a8ae0428e815e1234a38aa318c6b45a6} \\
+10 & Real & \path{org.moire.opensudoku_20260920.apk} (20260920) & \seqsplit{89a783890d8d26caaed18cae017fc348a18ac87c72cca16719597b02eac8cf7c} \\
+11 & Vulnerável & \path{allsafe.apk} (não informada) & \seqsplit{d6792d6634a033f048f935f1269179d3c27b859c4c34b1e9e5b008a88375efd9} \\
+12 & Vulnerável & \path{AndroGoat.apk} (não informada) & \seqsplit{3e6f6b538b82874dd94c0d8cdadd69ba54d49b59d2c7eb055073892e8a4fc0e0} \\
+13 & Vulnerável & \path{DVACv1.apk} (v1) & \seqsplit{fbd9ab802d418cc3fbfd89b3cea1c9c4d3cbe20f5f19db79979cbc73ad845516} \\
+14 & Vulnerável & \path{dvba_v1.1.0.apk} (1.1.0) & \seqsplit{76c308fac6a655a3534771777780e004feb1d91be032857768c891b2baf40ba6} \\
+15 & Vulnerável & \path{InjuredAndroid-1.0.12-release.apk} (1.0.12) & \seqsplit{b6b8d2dbd7a428b7754e6e537ba5790c35a73253533454e0768dbf1520a7ed15} \\
+16 & Vulnerável & \path{InsecureBankv2.apk} (v2) & \seqsplit{21d91e09112a0195ef52958bdad2b94d0c93c2c8b4d63abff2d64ec7d9590e71} \\
+17 & Vulnerável & \path{InsecureShop.apk} (não informada) & \seqsplit{a83298ae4a37fcab8101e8b41e513dd2199af71a94ea537d556a318e07d4d1bd} \\
+18 & Vulnerável & \path{MSTG-Android-Java.apk} (não informada) & \seqsplit{fce864e59f05eb64e3d668783b757d66d4fe5022c8811a32af0b33e7d2f3cde5} \\
+19 & Vulnerável & \path{MSTG-Android-Kotlin.apk} (não informada) & \seqsplit{86c059775aa09e4794defd40f81e69751a81019b1b1f285b30b8f7c5bb5e8b68} \\
+20 & Vulnerável & \path{sieve.apk} (não informada) & \seqsplit{31878e33c526f9747c9b7ff38954bfcb2acc2a947ce7103589438e034637a6b7} \\
+21 & DroidBench & \path{ActivityCommunication2.apk} & \seqsplit{2b226f745d8174271c1e8c7d93ea29fc66f311b787286990ea8a7f1ceaf1bdc0} \\
+22 & DroidBench & \path{ActivityCommunication5.apk} & \seqsplit{315b5a9bec75394d9350dd8f05a26750b3363e50bf8c16b0bcbc0f752d39155c} \\
+23 & DroidBench & \path{ArrayAccess1.apk} & \seqsplit{6e2c6bacad33aa2254a0728bdc540a15025a732f4255450c4e333b34626deafc} \\
+24 & DroidBench & \path{ArrayAccess3.apk} & \seqsplit{70ba8c61b07bb376f37a6555b1615f2a5a370f8eae9ac01cae14340773b9bfc9} \\
+25 & DroidBench & \path{BroadcastTaintAndLeak1.apk} & \seqsplit{3c31c21ff15a3b1eec0c19f4f5676589002f3af2c3023821a98f84b3ceb8852e} \\
+26 & DroidBench & \path{ComponentNotInManifest1.apk} & \seqsplit{30707cf3cf5d61d33071413a18921ca6459358413111dffa8949daf80ac5ac77} \\
+27 & DroidBench & \path{FieldSensitivity1.apk} & \seqsplit{6439cb5617499ffc493fbbafe85826f9f89dddbcfbc28dd538b9d227bec4aacc} \\
+28 & DroidBench & \path{FieldSensitivity3.apk} & \seqsplit{ab066ca777d1e9246a733680e94195850710401a1f5c0f6d1a5b78c31f7b3564} \\
+29 & DroidBench & \path{ServiceCommunication1.apk} & \seqsplit{2a0b5f0f854aa81e533e825cf63ebc4bc37e3b0e55d9df2db3e914f0aecb5cf9} \\
+30 & DroidBench & \path{Unregister1.apk} & \seqsplit{58acc608ead125dd3285b4f172db50f497040a171397e296c34f161bd1fec4e7} \\
+\end{longtable}
+}
+
+\textbf{Formação do subconjunto comum.}
+Conforme o critério definido na Seção~\ref{subsec:desenho-experimento},
+cada decisão foi pareada pela chave composta pelo SHA-256 do APK, registrado
+na Tabela~\ref{tab:corpus-apks}, e pelo identificador da categoria.
+A comparação quantitativa complementar incluiu as chaves para as quais
+a SMALIRIS completa (C1), a reAVS Fast (C4) e a reAVS Deep D3 (C5)
+apresentaram relatório válido e decisão determinável.
+
+O Feeder (\path{com.nononsenseapps.feeder_4113.apk}) permaneceu no corpus
+original de 30 APKs e na avaliação operacional da reAVS. C1 e C4 produziram
+relatórios válidos para essa aplicação. Em C5, a execução atingiu o limite
+de tempo e as retentativas também terminaram sem relatório válido. Essa
+indisponibilidade em C5 levou à exclusão das duas decisões do Feeder
+exclusivamente da comparação pareada, de modo que as três configurações
+fossem avaliadas sobre as mesmas chaves. O subconjunto comum reuniu nove
+aplicações reais de código aberto, dez aplicações deliberadamente vulneráveis
+e dez casos do DroidBench, totalizando 29 APKs e 58 decisões por configuração.
+
+
+\subsection{Construção do gabarito de referência}
+\label{sec:gabarito-referencia}
+
+Para avaliar os resultados, foi construído um gabarito de referência com base em informações dos projetos de origem das aplicações, em especial o DroidBench e os repositórios públicos das aplicações, e na inspeção dos próprios artefatos. Dessa forma, o MobSF não foi considerado como verdade absoluta e o resultado de uma única ferramenta não foi utilizado para definir a resposta correta. Isso não significa que o gabarito tenha sido construído sem contato com as saídas das ferramentas, pois as divergências entre elas foram revisadas, como descrito a seguir.
+
+O gabarito foi dividido em dez categorias, apresentadas na Tabela
+\ref{tab:categorias-gabarito}. Para cada APK, foi registrada uma classificação
+positiva ou negativa em cada categoria. Como foram avaliados 30 APKs em dez
+categorias, o gabarito possui 300 decisões de classificação.
+
+\begin{table}[H]
+    \centering
+    \caption{Categorias utilizadas no gabarito de referência.}
+    \label{tab:categorias-gabarito}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{
+        >{\raggedright\arraybackslash}p{0.25\textwidth}
+        >{\raggedright\arraybackslash}p{0.18\textwidth}
+        >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{Categoria} & \textbf{Escopo} & \textbf{Critério para classificação positiva} \\
+        \midrule
+        Aplicação depurável & Manifesto & Presença efetiva de configuração que habilita a depuração da aplicação. \\
+        \addlinespace
+        \textit{Activity} exportada & Manifesto & Existência de ao menos uma \textit{Activity} com exportação explícita no artefato. \\
+        \addlinespace
+        \textit{Service} exportado & Manifesto & Existência de ao menos um \textit{Service} com exportação explícita. \\
+        \addlinespace
+        \textit{Receiver} exportado & Manifesto & Existência de ao menos um \textit{Broadcast Receiver} com exportação explícita. \\
+        \addlinespace
+        \textit{Provider} exportado & Manifesto & Existência de ao menos um \textit{Content Provider} com exportação explícita. \\
+        \addlinespace
+        \textit{Deep link} navegável & Manifesto & Filtro de \textit{Intent} com ação \texttt{VIEW}, categoria \texttt{BROWSABLE} e esquema de URI. \\
+        \addlinespace
+        Tráfego em texto claro & Manifesto e configuração & Tráfego não criptografado permitido globalmente, por regra de domínio ou pelo comportamento efetivo da configuração Android aplicável. \\
+        \addlinespace
+        Risco de injeção SQL & Código & Entrada não confiável utilizada em operação SQL cuja construção possa alterar a consulta. \\
+        \addlinespace
+        URL não confiável em \textit{WebView} & Código & Valor não confiável alcançando o argumento de carregamento de URL de uma \textit{WebView}. \\
+        \addlinespace
+        Execução de comando & Código & Valor potencialmente controlável alcançando uma API de execução de comandos. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+A classificação considerou o manifesto
+(\texttt{AndroidManifest.xml}), as configurações de rede e, quando necessário, o código-fonte ou o Smali. Também foram consultadas a
+documentação e as descrições disponíveis nos repositórios públicos das
+aplicações. No caso do DroidBench, foi considerado o comportamento esperado
+descrito pelo próprio conjunto de testes.
+
+Quando os resultados das ferramentas eram diferentes, as evidências de cada
+categoria eram revisadas. Os componentes exportados, por exemplo, foram
+comparados pelos nomes normalizados, e não apenas pela quantidade encontrada.
+Além disso, a presença de uma operação de banco de dados não foi suficiente
+para confirmar um risco de injeção SQL. Nesse caso, também foi verificado se
+uma entrada não confiável poderia alcançar a operação. Da mesma forma, uma
+chamada a \texttt{WebView.loadUrl} com URL constante não foi classificada como
+carregamento de URL não confiável.
+
+Os 300 rótulos estão registrados no arquivo \texttt{ground\_truth.json}, acompanhado do documento \texttt{README\_GABARITO.md}, e a correspondência entre os rótulos e os binários utilizados foi feita pelo SHA-256 dos APKs. O hash SHA-256 de integridade do arquivo \texttt{ground\_truth.json} é \texttt{\seqsplit{871c1ff3ea22fc888ffd81be951f68b97ac9a68aaf060237020cb80fe016cbe7}}, o que garante a rastreabilidade e a reprodutibilidade da versão exata da base de dados de referência empregada nos experimentos.
+
+\textbf{Auditoria posterior do gabarito.}
+Após o experimento original, a auditoria abrangeu as 300 decisões de referência.
+A chave formada pelo SHA-256 do APK e pelo identificador da categoria permitiu
+relacionar cada rótulo à sua justificativa e às classificações do comparador.
+A revisão examinou tanto a aplicação das regras do catálogo comparativo
+quanto a sustentação dos rótulos pelas evidências dos aplicativos.
+
+Para as 210 decisões de manifesto e configuração, o arquivo
+\texttt{AndroidManifest.xml} binário de cada um dos 30 APKs foi decodificado
+para inspeção. Foram conferidas a configuração de depuração e as declarações
+explícitas de exportação dos componentes, incluindo os aliases de atividades.
+Para os \textit{deep links}, verificou-se a presença da ação \texttt{VIEW},
+da categoria \texttt{BROWSABLE} e de um esquema de URI no mesmo filtro de
+\textit{Intent}. Para o tráfego em texto claro, foram considerados o atributo
+\texttt{usesCleartextTraffic}, a versão alvo do SDK e, quando presentes, as
+políticas globais e por domínio nos recursos XML de segurança de rede
+referenciados pelo manifesto.
+
+Nas 90 decisões de código, foram examinados os rótulos, as justificativas
+registradas e as classificações produzidas pelas regras do comparador.
+Nos 11 casos positivos, foram localizados os arquivos Smali indicados pelo
+gabarito e as operações sensíveis correspondentes. Para os 79 negativos,
+a revisão incluiu a busca de referências às operações das três categorias
+nos arquivos DEX. A inspeção dos caminhos de dados foi aprofundada em sete
+casos: os dois positivos de \textit{WebView} que C1 classificou como
+negativos e os cinco negativos que C2 classificou como positivos. Nesses
+casos, foram examinados a exposição do componente, a origem do valor e
+o argumento utilizado na operação sensível. Quando a evidência permitiu
+confirmar apenas parte do caminho, registraram-se os elos verificados e
+a questão que permaneceu inconclusiva. Para os casos negativos, as
+conclusões dessa inspeção restringem-se aos pontos de código examinados.
+
+Os 300 rótulos originais foram preservados, inclusive nos casos de validação
+parcial. A integridade do arquivo \texttt{ground\_truth.json} foi conferida
+pela comparação de seu SHA-256 com o valor registrado antes da implementação
+do comparador ampliado. A reprodução das decisões do comparador e a análise
+da sustentação dos rótulos foram registradas separadamente, distinguindo-se
+as divergências das ferramentas, as imprecisões nas justificativas e os
+limites das evidências disponíveis.
+
+Por fim, o gabarito foi utilizado como referência apenas para o escopo deste
+experimento. Embora tenha sido construído com base em evidências verificáveis,
+ele também depende de revisão humana e pode conter erros de interpretação. Essa
+limitação é discutida na Seção \ref{sec:limitacoes-experimento}.
+
+
+\subsection{Ambiente e execução das ferramentas}
+\label{sec:execucao-ferramentas}
+
+Na avaliação original, os 30 APKs foram analisados pela SMALIRIS nas
+configurações C1 e C2 e pelo MobSF em C3. Na avaliação complementar, cada
+APK foi submetido aos modos Fast (C4) e Deep D3 (C5) da reAVS. A
+Tabela~\ref{tab:ambiente-experimental} reúne os parâmetros de cada ferramenta.
+
+\begin{table}[H]
+    \centering
+    \caption{Ambiente e configurações das avaliações original e complementar.}
+    \label{tab:ambiente-experimental}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabularx}{\textwidth}{
+        >{\raggedright\arraybackslash}p{0.31\textwidth}
+        >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{Elemento} & \textbf{Configuração} \\
+        \midrule
+        Equipamento & Intel Core i5-10210U, 8 GB de RAM \\
+        Sistema operacional & Windows. Na rodada da reAVS, o registro identifica Windows NT 10.0.26100.0 e PowerShell 5.1.26100.7462. \\
+        SMALIRIS (C1 e C2) & Versão 1.1.0, esquema de relatório 2.1, catálogo de APIs 1.0.0 e Apktool 3.0.2 \\
+        Grafo da SMALIRIS & Profundidade máxima de sete níveis em C1 e C2 \\
+        Classificação de código & C1 com \texttt{fluxo\_confirmado} e C2 com \texttt{alcance\_estatico} \\
+        MobSF (C3) & Versão 4.5.2, executada localmente em contêiner Docker, com coleta dos relatórios JSON via API \\
+        Comparação original & Comparador 1.2.0 e catálogo comparativo 1.3.0 \\
+        Análise estatística & Teste de McNemar pelo script \texttt{estatistica\_smaliris.py} \\
+        reAVS (C4 e C5) & Versão 0.1.0, esquema de relatório 0.2.0, Python 3.12.4 e Androguard 4.1.3 \\
+        Modos da reAVS & C4 com \texttt{-{}-fast} e C5 com \texttt{-{}-deep -{}-depth 3} \\
+        Identificação dos APKs & SHA-256 do arquivo de entrada \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+A execução padrão de C1 gerou os relatórios em \path{output} e o registro
+\path{execucoes_corpus.csv}. Para C2, a SMALIRIS foi executada separadamente
+com a opção \texttt{-{}-sem-fluxo-dados}, gerando os relatórios em
+\path{output_sem_fluxo} e o registro \path{execucoes_corpus_sem_fluxo.csv}.
+Em ambas as configurações, cada linha do CSV identifica o APK, a profundidade
+do grafo, o estado do rastreamento de fluxo e o relatório da execução.
+
+Na rodada complementar, utilizou-se a revisão da reAVS identificada pelo
+commit \texttt{\seqsplit{213b40673d2789b2bea22cf5ccfe6e4a0d606de2}}.
+O script \path{executar_reavs_v2.ps1} submeteu os APKs sequencialmente aos
+dois modos. O limite foi de 600 segundos por tentativa na rodada principal
+da reAVS e de 1.800 segundos por tentativa nas duas retentativas
+suplementares do Feeder em Deep D3. O monitor \path{monitor_reavs.py}
+registrou o tempo decorrido e o código de saída. Para medir a memória, o
+monitor somou, a cada amostra, a memória residente (RSS) do processo de
+análise e de seus descendentes. O maior valor observado nessa série foi
+registrado como pico amostrado da árvore de processos. Os registros de
+execução distinguem relatórios válidos com avisos de limite de iterações e
+tentativas encerradas sem relatório, permitindo contabilizar a cobertura
+operacional descrita no Capítulo~\ref{cap:resultados}.
+
+Durante a preparação dos experimentos, foram encontrados problemas relacionados
+a caminhos com espaços e caracteres acentuados no Windows. Também ocorreram
+erros no processamento de algumas respostas JSON do MobSF. Esses problemas
+foram corrigidos antes da execução definitiva.
+
+\subsection{Métricas de avaliação}
+\label{sec:metricas-avaliacao}
+
+A unidade de avaliação foi a decisão de presença ou ausência de uma categoria
+em um APK. Para cada configuração, a decisão normalizada foi associada ao
+rótulo do gabarito pela chave formada pelo SHA-256 do APK e pelo identificador
+da categoria. Uma decisão positiva foi contabilizada como verdadeiro positivo
+(VP) quando a condição estava presente no gabarito e como falso positivo (FP)
+quando estava ausente. Uma decisão negativa foi contabilizada como falso
+negativo (FN) quando o gabarito indicava presença e como verdadeiro negativo
+(VN) quando indicava ausência. Assim, um APK com vários componentes ou
+achados na mesma categoria contribuiu com uma única decisão nessa categoria.
+
+\textbf{Experimento original.}
+O comparador aplicou as regras do catálogo às dez categorias do gabarito.
+Nas categorias de código, utilizou a regra \texttt{fluxo\_confirmado} para
+C1 e \texttt{alcance\_estatico} para C2, conforme descrito na
+Seção~\ref{subsec:desenho-experimento}. Para C3, a classificação utilizou
+os atributos, inventários, contagens ou alertas do MobSF previstos para cada
+categoria. Em tráfego em texto claro, por exemplo, o comparador utilizou as
+evidências dos relatórios sem inferir, por conta própria, a política padrão
+associada à versão alvo do SDK. As métricas expressam o desempenho das
+configurações sob essas regras de normalização.
+
+Para cada configuração, os totais de VP, FP, FN e VN foram somados dentro
+do recorte avaliado antes do cálculo das métricas. Essa microagregação atribui
+o mesmo peso a cada decisão. No recorte geral, a soma abrangeu 300 decisões.
+Por escopo, foram consideradas 210 decisões de manifesto e configuração e
+90 de código. Por categoria, foram consideradas 30 decisões, uma por APK.
+
+\textbf{Experimento complementar.}
+A cobertura operacional da reAVS foi apurada por modo, considerando os
+30 APKs submetidos e registrando a disponibilidade de relatório válido
+antes da formação do conjunto pareado. Para as métricas de classificação,
+foram utilizadas somente as chaves com decisão determinável nas três
+configurações C1, C4 e C5. Esse conjunto reuniu 58 decisões por configuração,
+com 29 decisões em \texttt{EXPORTED\_PROVIDER} e 29 em
+\texttt{BROWSABLE\_DEEP\_LINK}. As duas chaves do Feeder, indisponíveis
+em C5, ficaram fora dos totais das três configurações. Para a apresentação
+descritiva de C3, as mesmas 58 chaves foram confrontadas com o gabarito,
+observadas as ressalvas de equivalência semântica do MobSF. A concordância
+entre configurações foi examinada pela comparação das decisões atribuídas à
+mesma chave. A avaliação do acerto de cada decisão teve como referência o
+rótulo do gabarito.
+
+\textbf{Cálculo e interpretação.}
+A precisão ($P$) indica a proporção de decisões positivas corretas entre as
+decisões positivas da ferramenta. A revocação ($R$) indica a proporção de
+positivos do gabarito identificados pela ferramenta. A medida $F_1$ é a média
+harmônica entre precisão e revocação, e a acurácia ($A$) é a proporção de
+decisões corretas no recorte avaliado
+\cite{sokolova2009systematic,powers2011evaluation}. As quatro medidas foram
+obtidas pelas Equações~\ref{eq:precisao} a~\ref{eq:acuracia}.
+
+\begin{equation}
+    P = \frac{VP}{VP + FP}
+    \label{eq:precisao}
+\end{equation}
+
+\begin{equation}
+    R = \frac{VP}{VP + FN}
+    \label{eq:revocacao}
+\end{equation}
+
+\begin{equation}
+    F_{1} = 2 \times \frac{P \times R}{P + R}
+    \label{eq:f1}
+\end{equation}
+
+\begin{equation}
+    A = \frac{VP + VN}{VP + FP + FN + VN}
+    \label{eq:acuracia}
+\end{equation}
+
+Na convenção adotada pelo script \texttt{estatistica\_smaliris.py}, a
+precisão fica indefinida quando $VP+FP=0$, e a revocação fica indefinida
+quando $VP+FN=0$. Se uma dessas medidas estiver indefinida, $F_1$ também
+fica indefinida. Quando ambas estão definidas e são iguais a zero, atribui-se
+zero a $F_1$. A acurácia fica indefinida em um recorte sem decisões válidas.
+Nas tabelas, um traço indica uma medida indefinida.
+
+\subsection{Execução complementar do AndroBugs Framework}
+\label{subsec:execucao-androbugs}
+
+O AndroBugs Framework foi executado em sua versão 1.0.0
+para Windows, utilizando o mesmo corpus de 30 APKs empregado
+na avaliação experimental da SMALIRIS e do MobSF. As análises
+foram realizadas sequencialmente, em modo individual
+(\texttt{single}), com as verificações padrão da ferramenta
+e a identificação dos vetores de análise habilitada por
+meio do parâmetro \texttt{-v}.
+
+Para automatizar a execução e garantir a rastreabilidade
+dos resultados, foi desenvolvido um script em PowerShell,
+responsável pelo processamento dos APKs, pelo armazenamento
+dos relatórios individuais, pelo registro dos logs de
+execução e pela consolidação dos vetores de análise.
+
+Na rodada inicial, o limite foi de 120 segundos por APK. Para o F-Droid Basic, preservou-se o registro do tempo esgotado e incorporou-se ao consolidado o relatório da retentativa, concluída com limite de 300 segundos. Para \path{ActivityCommunication2.apk}, os vetores recuperados foram incluídos na contagem por severidade. Os tempos internos de análise e de execução total ficaram registrados como ausentes e foram excluídos dos cálculos relativos a esses tempos.
+
+Durante a validação dos resultados, foram identificadas
+divergências entre os valores de SHA-256 apresentados
+pelo AndroBugs e aqueles calculados externamente pelo
+PowerShell. Dessa forma, adotou-se o resumo criptográfico
+calculado externamente como identificador dos APKs,
+verificando-se sua integridade antes e após cada execução.
+Os valores apresentados pelo AndroBugs foram preservados
+para fins de rastreabilidade. A divergência foi observada nos 30 APKs consolidados; sua causa não foi determinada. A verificação externa confirmou que os arquivos permaneceram inalterados durante as execuções.
+
+Os vetores de análise foram organizados conforme os quatro
+níveis de severidade utilizados pela ferramenta:
+\textit{Critical}, \textit{Warning}, \textit{Notice} e
+\textit{Info}. A quantidade de vetores registrados não foi
+interpretada diretamente como quantidade de vulnerabilidades,
+uma vez que os relatórios também incluem verificações
+informativas, configurações de segurança e padrões de código
+que não necessariamente representam condições de risco
+confirmadas.
+
+\subsection{Execução complementar da reAVS nos modos Fast e Deep D3}
+\label{subsec:execucao-reavs}
+
+Cada um dos 30 APKs foi submetido à análise estática da reAVS em dois modos. No modo Fast, utilizou-se a opção \texttt{--fast}. No modo Deep D3, utilizou-se \texttt{--deep --depth 3}, com profundidade configurada em três. Para cada tentativa, registraram-se o SHA-256 do APK antes e após a análise, o estado de término do processo, o tempo externo decorrido e o maior valor observado da soma do RSS da árvore de processos. O monitor fazia uma pausa nominal de 250 ms entre amostras. A soma pode incluir páginas compartilhadas e omitir máximos entre leituras. Esse indicador mede memória residente observada na árvore. Os registros de saída e de erro foram associados à tentativa e, quando houve relatório JSON válido, registrou-se também o SHA-256 desse relatório.
+
+Na rodada principal, o limite foi de 600 segundos por tentativa. No modo Deep D3, o aviso de limite de iterações foi registrado como ressalva, pois impede assegurar a convergência da análise de fluxo. Para as duas categorias de manifesto, aceitou-se o relatório com esse aviso quando continha as evidências necessárias à decisão. A identificação dos componentes e dos filtros de intenção nessas categorias independe do rastreamento de fluxo.
+
+No caso do Feeder, a tentativa inicial em Deep D3 e as retentativas com limite ampliado para 1.800 segundos terminaram sem relatório válido. A ausência de relatório foi tratada como dado indisponível. O Feeder permaneceu no corpus original e no balanço operacional do modo Fast. O pareamento pelo SHA-256 entre C1, Fast e Deep D3 reuniu os outros 29 APKs. Para cada configuração, compararam-se ao gabarito as decisões de \texttt{EXPORTED\_PROVIDER} e \texttt{BROWSABLE\_DEEP\_LINK}, totalizando 58 decisões por configuração.
+
+\subsection{Avaliação da equivalência semântica}
+\label{subsec:equivalencia-semantica}
+
+Após a investigação da reAVS, as dez categorias do catálogo original foram confrontadas com o analisador de manifesto, os scanners e os inventários JSON de Fast e Deep D3. Para cada categoria, examinou-se qual propriedade define um positivo, qual unidade o relatório descreve e se a evidência permite recuperar a mesma decisão por APK. No código, consideraram-se também a origem dos valores, o argumento da operação sensível e a exposição do ponto de entrada. A correspondência é direta quando a evidência nativa expressa a propriedade, condicionada quando exige uma transformação verificável, parcial quando há sobreposição com diferenças relevantes e inexistente quando falta uma condição correspondente.
+
+Para \textit{providers}, a reAVS pode inferir exportação pela presença de filtro. No adaptador, um item com \texttt{exported=true} e lista vazia de filtros constitui testemunha de exportação explícita segundo o parser avaliado. Sem itens exportados, a previsão é negativa. Havendo itens exportados, mas nenhuma testemunha, permanece inconclusiva. A regra interpreta esse inventário específico.
+
+Para um \textit{deep link}, exige-se a ação \texttt{VIEW}, a categoria \texttt{BROWSABLE} e ao menos um esquema URI não vazio no mesmo filtro de uma atividade. Uma testemunha basta para o positivo. Para aceitar o negativo, o comparador verifica em C1 se algum componente fora do inventário de atividades da reAVS, inclusive um alias, possui filtro qualificável. Nesse caso, a cobertura é insuficiente. As regras e a seleção das duas categorias foram validadas no próprio corpus. No MobSF, o inventário de providers não garante a origem explícita da exportação e as informações de navegabilidade podem reunir filtros distintos de um mesmo componente.
+
+\subsection{Normalização e comparação complementar}
+\label{subsec:normalizacao-reavs}
+
+O adaptador e o comparador ampliado foram implementados separadamente do comparador original. Para cada SHA-256 e modo, o comparador verifica unicidade, integridade do APK, estado da execução, validade do JSON, hash do relatório, modo e pacote. O adaptador conserva o nome da testemunha e, para filtros, sua posição e descrição. As previsões são produzidas antes da leitura do gabarito. Somente depois são selecionadas as chaves comuns com decisão positiva ou negativa nas três configurações e confrontadas com o rótulo esperado. Um relatório ausente ou uma evidência ambígua exclui a chave do pareamento e permanece registrada na cobertura. A reprodução utiliza os relatórios arquivados e preserva o catálogo, o gabarito e o comparador original. A verificação de regressão incluiu a suíte do comparador original e seis verificações dirigidas do adaptador, abrangendo testemunha de exportação, ambiguidade, ausência de providers, coincidência e separação dos atributos entre filtros e cobertura insuficiente.
+
+\subsection{Análise estatística}
+\label{subsec:analise-estatistica}
+
+No experimento original, C1 foi comparada a C3 nas 300 decisões e a C2 nas 90 decisões de código com o teste de McNemar, indicado para comparar dois classificadores avaliados sobre os mesmos casos \cite{McNemar:1947,Dietterich:1998}. O teste considera apenas as decisões discordantes, isto é, aquelas em que uma configuração acerta e a outra erra, e verifica se essa diferença é grande demais para ser explicada pelo acaso. O recorte complementar tem finalidade descritiva. Como o número de decisões discordantes no experimento original é pequeno, foi utilizada a versão exata do teste, com nível de significância de 0,05.
+
+As categorias de código reúnem poucos casos positivos, o que limita a capacidade do teste de detectar diferenças nesse recorte. Por isso, um resultado não significativo indica que os dados não são suficientes para afirmar a diferença, e não que as configurações sejam equivalentes. Os cálculos foram realizados pelo script \texttt{estatistica\_smaliris.py}, disponível no repositório da ferramenta.
+
+% =============================================================================
+% CAPÍTULO 5 — RESULTADOS
+% =============================================================================
+
+\chapter{Resultados e Discussão}
+\label{cap:resultados}
+
+Este capítulo apresenta os resultados obtidos na avaliação experimental da SMALIRIS. O procedimento adotado, que inclui o corpus, o gabarito de referência, o ambiente de execução e as métricas, está descrito na Seção~\ref{sec:avaliacao-experimental}. Em síntese, a ferramenta e o MobSF foram executados sobre o mesmo conjunto de 30 APKs, e os resultados das duas ferramentas foram comparados ao gabarito de referência em dez categorias que podem ser analisadas por ambas. Os APKs e seus relatórios foram associados pelo resumo criptográfico SHA-256, o que evitou que diferenças nos nomes dos arquivos causassem a comparação de aplicações distintas. As Seções~\ref{sec:comparacao-ferramentas} a~\ref{sec:diferencas-escopo} tratam da comparação entre a SMALIRIS completa (C1) e o MobSF (C3). Em seguida, a Seção~\ref{sec:ablacao} apresenta o experimento de ablação, a Seção~\ref{sec:testes-hipotese}, os testes estatísticos, e a Seção~\ref{sec:resultados-sdk}, os resultados por versão do Android.
+
+Complementarmente, o AndroBugs Framework foi executado
+sobre o mesmo conjunto de aplicações. Seus resultados
+são apresentados separadamente, considerando as diferenças
+entre os vetores de análise produzidos pela ferramenta
+e os critérios de classificação adotados na avaliação
+principal.
+
+O resultado complementar é apresentado na Seção~\ref{sec:resultados-reavs}. Seus resultados são descritivos e as decisões são analisadas separadamente das 300 decisões originais.
+
+\section{Execução sobre o corpus}
+\label{sec:execucao-corpus}
+
+Na execução final, as duas ferramentas produziram relatórios para os 30 APKs.
+Nenhum arquivo precisou ser excluído do corpus e todos os pares foram associados
+pelo SHA-256. A Tabela \ref{tab:execucao-corpus} apresenta um resumo dessa
+execução.
+
+\begin{table}[H]
+    \centering
+    \caption{Execução sobre o corpus. Tempos internos da SMALIRIS 1.0.1 e duração registrada pelo executor do MobSF.}
+    \label{tab:execucao-corpus}
+    \begin{tabular}{lrr}
+        \toprule
+        \textbf{Indicador} & \textbf{SMALIRIS} & \textbf{MobSF} \\
+        \midrule
+        APKs registrados & 30 & 30 \\
+        Relatórios produzidos & 30 & 30 \\
+        APKs pareados por SHA-256 & 30 & 30 \\
+        Falhas na execução final & 0 & 0 \\
+        Tempo total registrado (s) & 448,93 & 1.207,83 \\
+        Tempo médio por APK (s) & 14,96 & 40,26 \\
+        Mediana por APK (s) & 9,96 & 33,95 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Os 448,93 segundos da SMALIRIS correspondem à soma, por APK, de dois campos dos relatórios arquivados em \path{output_v1.0.1}: 426,68 segundos de descompilação e 22,25 segundos de análise. A média e a mediana da tabela utilizam a soma desses campos para cada aplicativo. O executor do MobSF registrou 1.207,83 segundos em seu CSV. Os cronômetros abrangem etapas distintas, o que limita a comparação de desempenho. Na rodada de C1 registrada em \path{execucoes_corpus.csv}, o tempo externo total foi de 482,48 segundos. O CSV independente de C2 registrou 317,82 segundos.
+
+\subsection{Execução do AndroBugs Framework}
+\label{subsec:resultados-execucao-androbugs}
+
+Na execução inicial do AndroBugs Framework sobre o corpus,
+28 dos 30 APKs atenderam integralmente aos critérios de
+validação operacional estabelecidos. Uma execução atingiu
+o limite de tempo configurado e outra produziu um relatório
+sem o registro dos tempos internos de análise.
+
+O APK \path{org.fdroid.basic_2000050.apk} foi submetido
+a uma nova tentativa, com limite de execução ampliado
+para 300 segundos, sendo processado em aproximadamente
+75,32 segundos de tempo externo.
+
+No caso do APK \path{ActivityCommunication2.apk}, a
+ausência dos tempos internos não comprometeu a extração
+dos vetores de análise. Após a verificação do relatório,
+seus resultados foram incorporados à consolidação final,
+mantendo-se o registro da ressalva identificada.
+
+A Tabela~\ref{tab:execucao-androbugs} apresenta a situação
+final das execuções.
+
+\begin{table}[H]
+    \centering
+    \caption{Resultados operacionais do AndroBugs Framework.}
+    \label{tab:execucao-androbugs}
+    \begin{tabular}{lrr}
+        \toprule
+        \textbf{Resultado} &
+        \textbf{Quantidade} &
+        \textbf{Percentual} \\
+        \midrule
+        Sucesso operacional inicial & 28 & 93,33\% \\
+        Sucesso com ressalva & 1 & 3,33\% \\
+        Sucesso após nova tentativa & 1 & 3,33\% \\
+        \midrule
+        Total & 30 & 100,00\% \\
+        \bottomrule
+    \end{tabular}
+
+    \par\small Fonte: Elaborado pela autora (2026).
+\end{table}
+
+Ao final do procedimento, foram obtidos relatórios
+utilizáveis para os 30 APKs do corpus, sem necessidade
+de exclusão de aplicações. As ocorrências identificadas
+durante a execução inicial foram preservadas nos registros
+experimentais, de modo a garantir a transparência do
+procedimento adotado.
+
+\section{Comparação entre as ferramentas}
+\label{sec:comparacao-ferramentas}
+
+Nesta seção, as classificações de cada ferramenta são comparadas ao gabarito de referência, primeiro de forma geral, depois por escopo e por categoria. As métricas utilizadas são definidas na Seção~\ref{sec:metricas-avaliacao}.
+
+\subsection{Resultados gerais}
+\label{subsec:resultados-gerais}
+
+O gabarito possui 125 classificações positivas e 175 negativas. A SMALIRIS
+obteve 106 verdadeiros positivos, nenhum falso positivo, 19 falsos negativos
+e 175 verdadeiros negativos. Por sua vez, o MobSF obteve 98 verdadeiros
+positivos, nove falsos positivos, 27 falsos negativos e 166 verdadeiros
+negativos. Esses valores são apresentados na Figura
+\ref{fig:matrizes-confusao}.
+
+\begin{figure}[H]
+    \centering
+    \caption{Matrizes de confusão das ferramentas diante do gabarito de referência.}
+    \label{fig:matrizes-confusao}
+    \matrizConfusao{SMALIRIS}{106}{19}{0}{175}{corSmaliris}
+    \hspace{1cm}
+    \matrizConfusao{MobSF}{98}{27}{9}{166}{corMobsf}
+
+    \par\small Fonte: Elaborado pela autora (2026).
+\end{figure}
+
+A partir desses valores, a SMALIRIS alcançou precisão de 100,00\%, revocação de
+84,80\%, medida F1 de 91,77\% e acurácia de 93,67\%. O MobSF alcançou precisão
+de 91,59\%, revocação de 78,40\%, medida F1 de 84,48\% e acurácia de 88,00\%.
+A Tabela \ref{tab:metricas-gerais} apresenta os resultados.
+
+\begin{table}[H]
+    \centering
+    \caption{Métricas gerais diante do gabarito de referência.}
+    \label{tab:metricas-gerais}
+    \begin{tabular}{lrrrr}
+        \toprule
+        \textbf{Ferramenta} & \textbf{Precisão} & \textbf{Revocação} & \textbf{F1} & \textbf{Acurácia} \\
+        \midrule
+        SMALIRIS & 100,00\% & 84,80\% & 91,77\% & 93,67\% \\
+        MobSF & 91,59\% & 78,40\% & 84,48\% & 88,00\% \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Considerando o corpus e as categorias selecionadas, a maior diferença ocorreu na precisão (8,41 pontos percentuais), seguida pela medida F1 (7,29), pela revocação (6,40) e pela acurácia (5,67). A SMALIRIS deixou de identificar 19 das 125 classificações
+positivas, enquanto o MobSF deixou de identificar 27. Em relação à precisão, a
+SMALIRIS não apresentou falsos positivos, e o MobSF apresentou nove. Para compreender
+melhor essas diferenças, os resultados também foram separados por escopo e por
+categoria.
+
+
+\subsection{Resultados por escopo}
+\label{subsec:resultados-escopo}
+
+As sete categorias relacionadas ao manifesto totalizaram 210 decisões. Por
+outro lado, as três categorias que dependem da inspeção do código totalizaram
+90 decisões. A Tabela \ref{tab:metricas-escopo} apresenta os resultados
+separados por escopo.
+
+\begin{table}[H]
+    \centering
+    \caption{Métricas por escopo de análise.}
+    \label{tab:metricas-escopo}
+    \begin{tabular}{llrrrr}
+        \toprule
+        \textbf{Ferramenta} & \textbf{Escopo} & \textbf{Precisão} & \textbf{Revocação} & \textbf{F1} & \textbf{Acurácia} \\
+        \midrule
+        SMALIRIS & Manifesto & 100,00\% & 85,09\% & 91,94\% & 91,90\% \\
+        MobSF & Manifesto & 100,00\% & 82,46\% & 90,38\% & 90,48\% \\
+        \addlinespace
+        SMALIRIS & Código & 100,00\% & 81,82\% & 90,00\% & 97,78\% \\
+        MobSF & Código & 30,77\% & 36,36\% & 33,33\% & 82,22\% \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Nas categorias do manifesto, as duas ferramentas apresentaram precisão de
+100\% e resultados próximos de revocação: 85,09\% para a SMALIRIS e 82,46\% para
+o MobSF. Essa proximidade resulta de efeitos opostos. A SMALIRIS identificou
+todas as \textit{Activities} exportadas, mas deixou de identificar mais casos de
+tráfego em texto claro do que o MobSF (Seção~\ref{subsec:resultados-categoria}).
+Nas categorias de código, a diferença foi mais elevada. A medida F1 da SMALIRIS
+foi de 90,00\%, enquanto a do MobSF foi de 33,33\%. A Figura~\ref{fig:f1-escopo} ilustra essa
+diferença.
+
+\begin{figure}[H]
+    \centering
+    \caption{Medida F1 por escopo de análise.}
+    \label{fig:f1-escopo}
+    \begin{tikzpicture}
+      \begin{axis}[
+        estiloTCC,
+        ybar=4pt,
+        width=0.7\textwidth,
+        height=7.5cm,
+        bar width=28pt,
+        ymin=0, ymax=115,
+        ytick={0,20,40,60,80,100},
+        ylabel={F1 (\%)},
+        ymajorgrids, grid style={gray!20},
+        symbolic x coords={Manifesto (210 decisões), Código (90 decisões)},
+        xtick=data,
+        enlarge x limits=0.45,
+        nodes near coords={\pgfmathprintnumber[fixed, fixed zerofill,
+                           precision=2, use comma]{\pgfplotspointmeta}},
+        nodes near coords style={font=\small},
+        legend style={at={(0.5,1.03)}, anchor=south},
+      ]
+        \addplot[fill=corSmaliris, draw=none] coordinates {
+          (Manifesto (210 decisões),91.94) (Código (90 decisões),90.00)};
+        \addplot[fill=corMobsf, draw=none] coordinates {
+          (Manifesto (210 decisões),90.38) (Código (90 decisões),33.33)};
+        \legend{SMALIRIS, MobSF}
+      \end{axis}
+    \end{tikzpicture}
+
+    \par\small Fonte: Elaborado pela autora (2026).
+\end{figure}
+
+O experimento de ablação (Seção~\ref{sec:ablacao}) mostra que a maior parte dessa diferença decorre da correlação entre os componentes exportados e o alcance estático no código Smali, e não apenas do rastreamento de fluxo de dados. Nessas categorias, a SMALIRIS não apresentou falsos positivos. Esse resultado está ligado à regra de comparação descrita na Seção~\ref{sec:metricas-avaliacao}, que considera apenas candidatos com fluxo de dados confirmado. Por outro lado, a exigência de fluxo confirmado também levou a dois falsos negativos em \textit{WebView}, analisados na Seção~\ref{subsec:erros-smaliris}. Portanto, os resultados ainda precisam de revisão manual.
+
+
+\subsection{Resultados por categoria}
+\label{subsec:resultados-categoria}
+
+A Tabela \ref{tab:metricas-categoria} apresenta a precisão, a revocação e a
+medida F1 de cada categoria. O símbolo ``--'' indica que a métrica não pôde ser
+calculada, pois a ferramenta não apresentou classificações positivas na
+categoria correspondente.
+
+\begin{table}[H]
+    \centering
+    \caption{Métricas por categoria comparável.}
+    \label{tab:metricas-categoria}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lrrrrrr}
+        \toprule
+        & \multicolumn{3}{c}{\textbf{SMALIRIS}} & \multicolumn{3}{c}{\textbf{MobSF}} \\
+        \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+        \textbf{Categoria} & \textbf{Precisão} & \textbf{Revocação} & \textbf{F1} & \textbf{Precisão} & \textbf{Revocação} & \textbf{F1} \\
+        \midrule
+        Aplicação depurável & 100,00\% & 100,00\% & 100,00\% & 100,00\% & 100,00\% & 100,00\% \\
+        \textit{Deep link} navegável & 100,00\% & 100,00\% & 100,00\% & 100,00\% & 100,00\% & 100,00\% \\
+        Tráfego em texto claro & 100,00\% & 32,00\% & 48,48\% & 100,00\% & 48,00\% & 64,86\% \\
+        Execução de comando & 100,00\% & 100,00\% & 100,00\% & -- & 0,00\% & -- \\
+        \textit{Activity} exportada & 100,00\% & 100,00\% & 100,00\% & 100,00\% & 74,07\% & 85,11\% \\
+        \textit{Provider} exportado & 100,00\% & 100,00\% & 100,00\% & 100,00\% & 100,00\% & 100,00\% \\
+        \textit{Receiver} exportado & 100,00\% & 100,00\% & 100,00\% & 100,00\% & 100,00\% & 100,00\% \\
+        \textit{Service} exportado & 100,00\% & 100,00\% & 100,00\% & 100,00\% & 100,00\% & 100,00\% \\
+        Risco de injeção SQL & 100,00\% & 100,00\% & 100,00\% & 30,77\% & 80,00\% & 44,44\% \\
+        URL não confiável em \textit{WebView} & 100,00\% & 60,00\% & 75,00\% & -- & 0,00\% & -- \\
+        \midrule
+        \textbf{Resultado total} & \textbf{100,00\%} & \textbf{84,80\%} & \textbf{91,77\%} & \textbf{91,59\%} & \textbf{78,40\%} & \textbf{84,48\%} \\
+        \bottomrule
+    \end{tabular}%
+    }
+\end{table}
+
+As duas ferramentas identificaram corretamente todas as ocorrências de
+aplicação depurável, \textit{deep link} navegável, \textit{Provider},
+\textit{Receiver} e \textit{Service} exportados. As maiores diferenças foram
+encontradas nas categorias de tráfego em texto claro, \textit{Activity}
+exportada e nas três categorias relacionadas ao código. A
+Figura~\ref{fig:revocacao-categoria} apresenta a revocação de cada ferramenta
+por categoria. Optou-se pela revocação por ser a única métrica calculável em
+todas as categorias para as duas ferramentas.
+
+\begin{figure}[H]
+    \centering
+    \caption{Revocação por categoria comparável.}
+    \label{fig:revocacao-categoria}
+    \begin{tikzpicture}
+      \begin{axis}[
+        estiloTCC,
+        xbar=1pt,
+        width=0.62\textwidth,
+        height=12cm,
+        bar width=6pt,
+        xmin=0, xmax=118,
+        xtick={0,20,40,60,80,100},
+        xlabel={Revocação (\%)},
+        xmajorgrids, grid style={gray!20},
+        y dir=reverse,
+        enlarge y limits=0.06,
+        symbolic y coords={
+          Aplicação depurável,
+          Deep link navegável,
+          Activity exportada,
+          Provider exportado,
+          Receiver exportado,
+          Service exportado,
+          Tráfego em texto claro,
+          Risco de injeção SQL,
+          Execução de comando,
+          URL não confiável em WebView},
+        ytick=data,
+        y tick label style={font=\small, align=right},
+        nodes near coords,
+        nodes near coords style={font=\scriptsize, /pgf/number format/fixed,
+                                 /pgf/number format/use comma,
+                                 /pgf/number format/precision=1},
+        reverse legend,
+        legend style={at={(0.5,1.02)}, anchor=south},
+      ]
+        \addplot[fill=corMobsf, draw=none] coordinates {
+          (100,Aplicação depurável) (100,Deep link navegável)
+          (74.07,Activity exportada) (100,Provider exportado)
+          (100,Receiver exportado) (100,Service exportado)
+          (48,Tráfego em texto claro) (80,Risco de injeção SQL)
+          (0,Execução de comando) (0,URL não confiável em WebView)};
+        \addplot[fill=corSmaliris, draw=none] coordinates {
+          (100,Aplicação depurável) (100,Deep link navegável)
+          (100,Activity exportada) (100,Provider exportado)
+          (100,Receiver exportado) (100,Service exportado)
+          (32,Tráfego em texto claro) (100,Risco de injeção SQL)
+          (100,Execução de comando) (60,URL não confiável em WebView)};
+        \legend{MobSF, SMALIRIS}
+      \end{axis}
+    \end{tikzpicture}
+
+    \par\small Fonte: Elaborado pela autora (2026).
+\end{figure}
+
+Na categoria de tráfego em texto claro, o gabarito possui 25 casos positivos.
+A SMALIRIS identificou oito casos e deixou de identificar 17. O MobSF
+identificou 12 casos e deixou de identificar 13, apresentando, portanto,
+desempenho superior nessa categoria. Os oito casos identificados pela SMALIRIS
+declaram o atributo \texttt{android:usesCleartextTraffic} no manifesto. Dos 17
+não identificados, 13 correspondem a aplicações com \textit{targetSdkVersion}
+igual ou inferior a 27, nas quais o tráfego em texto claro é permitido por
+padrão, e quatro declaram a permissão no arquivo de \textit{Network Security
+Config}. A versão avaliada da SMALIRIS não considera nenhuma dessas duas
+situações. O MobSF identificou os quatro casos do \textit{Network Security
+Config}, mas também não identificou os 13 casos de comportamento padrão.
+
+Na categoria de risco de injeção SQL, a SMALIRIS identificou os cinco casos
+positivos e não apresentou falsos positivos. Nos cinco casos, a classificação
+foi sustentada por um fluxo externo confirmado até uma operação de
+\texttt{SQLiteDatabase}. O MobSF identificou quatro casos positivos e apresentou
+nove falsos positivos, associados à presença de operações de banco de dados sem
+a confirmação de que uma entrada não confiável alcançava a consulta.
+
+Por fim, o gabarito possui cinco casos positivos de URL não confiável carregada
+em \textit{WebView}. A SMALIRIS identificou três desses casos, enquanto o
+MobSF não identificou nenhum de acordo com a definição adotada no gabarito. Na
+categoria de execução de comandos, havia apenas um caso positivo. Esse caso foi
+identificado pela SMALIRIS, mas não foi identificado pelo MobSF.
+
+
+\section{Análise das divergências}
+\label{sec:analise-divergencias}
+
+Antes da comparação com o gabarito, os relatórios das duas ferramentas
+apresentaram 43 divergências. Desse total, 18 estavam relacionadas aos nomes dos
+componentes exportados. Além disso, 12 categorias foram indicadas apenas pela
+SMALIRIS e 13 foram indicadas apenas pelo MobSF. A Tabela
+\ref{tab:tipos-divergencia} apresenta esses valores.
+
+\begin{table}[H]
+    \centering
+    \caption{Divergências observadas entre os relatórios das ferramentas.}
+    \label{tab:tipos-divergencia}
+    \begin{tabular}{lr}
+        \toprule
+        \textbf{Tipo de divergência} & \textbf{Quantidade} \\
+        \midrule
+        Conjuntos de componentes exportados divergentes & 18 \\
+        Categoria indicada somente pela SMALIRIS & 12 \\
+        Categoria indicada somente pelo MobSF & 13 \\
+        \midrule
+        \textbf{Total} & \textbf{43} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+O total de divergências não corresponde à soma dos falsos positivos e falsos
+negativos. Isso ocorre porque os componentes foram comparados pelos nomes,
+enquanto a matriz de confusão considerou apenas a presença ou a ausência de
+cada categoria no APK. Por exemplo, as duas ferramentas podiam identificar a
+existência de uma \textit{Activity} exportada e, ao mesmo tempo, apresentar
+nomes diferentes para os componentes encontrados.
+
+\subsection{Diferenças na identificação de componentes}
+
+As divergências entre os componentes ocorreram principalmente nas
+\textit{Activities}. Em vários APKs, a SMALIRIS identificou a
+\textit{Activity} principal ou de inicialização que possuía exportação
+explícita. Entretanto, o mesmo componente não apareceu na lista obtida do
+MobSF. Por esse motivo, a comparação utilizou os nomes completos dos
+componentes, e não apenas a quantidade informada por cada ferramenta.
+
+De acordo com o gabarito, 27 APKs possuíam pelo menos uma \textit{Activity}
+explicitamente exportada. A SMALIRIS identificou os 27 casos, enquanto o MobSF
+identificou 20 e deixou de identificar sete. A comparação pelos nomes também
+mostrou que um mesmo APK podia possuir componentes iguais e diferentes nos
+relatórios das duas ferramentas. Essa informação não seria observada se apenas
+as quantidades fossem comparadas.
+
+\subsection{Falsos positivos e falsos negativos da SMALIRIS}
+\label{subsec:erros-smaliris}
+
+A SMALIRIS não apresentou falsos positivos. Os 19 falsos negativos ocorreram em duas categorias: 17 em tráfego em texto claro e dois em URL não confiável em \textit{WebView}. A Tabela~\ref{tab:erros-smaliris} agrupa esses casos pela causa identificada na análise dos relatórios JSON produzidos pela SMALIRIS e das anotações do gabarito.
+
+\begin{table}[H]
+    \centering
+    \caption{Falsos negativos (FN) da SMALIRIS, agrupados por causa.}
+    \label{tab:erros-smaliris}
+    \small
+    \begin{tabularx}{\textwidth}{
+        >{\raggedright\arraybackslash}p{0.22\textwidth}
+        >{\raggedright\arraybackslash}X
+        r}
+        \toprule
+        \textbf{Categoria} & \textbf{Causa e APKs} & \textbf{FN} \\
+        \midrule
+        Tráfego em texto claro & Permissão padrão para \textit{targetSdkVersion} $\leq$ 27: \path{InsecureBankv2.apk}, \path{MSTG-Android-Kotlin.apk}, \path{sieve.apk} e os dez casos do DroidBench & 13 \\
+        \addlinespace
+        Tráfego em texto claro & Permissão declarada no \textit{Network Security Config}: \path{allsafe.apk}, \path{AndroGoat.apk}, \path{InjuredAndroid-1.0.12-release.apk} e \path{org.fdroid.basic_2000050.apk} & 4 \\
+        \addlinespace
+        URL não confiável em \textit{WebView} & Receptor registrado dinamicamente: \path{InjuredAndroid-1.0.12-release.apk} & 1 \\
+        \addlinespace
+        URL não confiável em \textit{WebView} & Fluxo não confirmado no caminho analisado: \path{de.baumann.browser_159.apk} & 1 \\
+        \midrule
+        \textbf{Total} & & \textbf{19} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\textbf{Falsos negativos de tráfego em texto claro.} A versão avaliada da SMALIRIS lê apenas o atributo \texttt{android:usesCleartextTraffic} do elemento \texttt{<application>}. Em 13 aplicações, esse atributo não é declarado, mas o \textit{targetSdkVersion} é igual ou inferior a 27, de modo que a plataforma permite o tráfego em texto claro por padrão. Como a ferramenta não registra esse comportamento padrão e o comparador não o infere, esses casos foram classificados como negativos. Nas outras quatro aplicações, a permissão está declarada no arquivo \path{res/xml/network_security_config.xml}, por meio do atributo \texttt{cleartext\allowbreak Traffic\allowbreak Permitted} com valor \texttt{true}. A SMALIRIS não interpreta esse arquivo. O MobSF, que o analisa, identificou esses quatro casos.
+
+\textbf{URL em \textit{WebView}.} Em InjuredAndroid, o valor da chave \texttt{url} de um \textit{Bundle} recebido é lido pelo receptor \texttt{TestBroadcastReceiver\$b} e passado diretamente a \texttt{WebView.loadUrl}. Esse receptor é registrado dinamicamente, em tempo de execução, e não é declarado no \texttt{AndroidManifest.xml}. Como os pontos de entrada da SMALIRIS são derivados dos componentes declarados no manifesto, o método \texttt{onReceive} desse receptor não foi analisado. Em \path{de.baumann.browser_159.apk}, o gabarito registra que dados externos recebidos por \textit{Intent} alcançam \texttt{WebView.loadUrl}. A SMALIRIS alcançou essa operação a partir da \textit{Activity} exportada \texttt{BrowserActivity}, mas não identificou uma fonte externa no caminho analisado. Por isso, o candidato não continha um fluxo confirmado e não foi contabilizado na categoria.
+
+\subsection{Falsos positivos e falsos negativos do MobSF}
+
+Os nove falsos positivos do MobSF também ocorreram na categoria de risco de
+injeção SQL. Em vários casos, a presença de APIs de banco de dados ou consultas
+SQL resultou na geração de um alerta genérico. Contudo, o gabarito não confirmou
+que uma entrada não confiável alcançava essas operações.
+
+O MobSF também apresentou 27 falsos negativos. Foram 13 casos de tráfego em
+texto claro, sete de \textit{Activity} exportada, cinco de URL não confiável em
+\textit{WebView}, um de risco de injeção SQL e um de execução de comandos. Essa
+quantidade de falsos negativos reduziu a revocação geral do MobSF para 78,40\%.
+
+\subsection{Resultados da auditoria do gabarito}
+A inspeção dos filtros de \textit{Intent} confirmou 11 APKs positivos e 19 negativos para \textit{deep links} navegáveis. Cinco filtros em quatro APKs receberam interpretações distintas pelas definições examinadas, sem alterar a decisão binária por aplicativo. Em tráfego em texto claro, mantiveram-se 25 positivos e cinco negativos. Dos 17 falsos negativos de C1, 13 dependiam do comportamento padrão por SDK e quatro de XML, dois com permissão global e dois com permissão por domínio.
+
+A revisão dos sete casos de código distinguiu a localização de uma operação da demonstração da continuidade de um valor até seu argumento. Em InjuredAndroid, o registro dinâmico explica a lacuna no inventário de entradas. No navegador de Baumann, alcançar uma chamada de \texttt{loadUrl} a partir da atividade exportada sustenta apenas parte da justificativa do rótulo. Nos cinco negativos sinalizados por C2, o alcance das chamadas examinadas não demonstrou que seus argumentos recebiam valores externos. As justificativas originais têm granularidade desigual. Os rótulos foram preservados, inclusive onde a reconstrução do caminho foi parcial.
+
+\section{Diferenças de escopo entre as ferramentas}
+\label{sec:diferencas-escopo}
+
+A quantidade total de achados não foi utilizada como medida de precisão. A
+SMALIRIS produziu 255 achados no corpus, sendo 53 classificados com severidade
+alta. Por outro lado, o MobSF produziu 1.011 achados, sendo 330 classificados
+como altos. Esses valores não podem ser comparados diretamente, pois o MobSF
+possui um escopo mais amplo e analisa categorias que não fazem parte do objetivo
+da SMALIRIS.
+
+Para cada APK, cinco categorias foram registradas como não comparáveis. Dessa
+forma, 150 observações foram excluídas das métricas. Entre as categorias
+exclusivas do MobSF estavam \textit{task hijacking}, uso de criptografia
+potencialmente fraca e presença de rastreadores. Entre as categorias específicas
+da SMALIRIS estavam o fluxo externo confirmado até uma operação sensível e a
+transição IPC com seletor controlável.
+
+Portanto, os resultados não indicam que a SMALIRIS substitui o MobSF. Eles
+mostram apenas que, nas dez categorias compartilhadas e no corpus utilizado, a
+SMALIRIS apresentou resultados mais próximos do gabarito. O MobSF possui um
+escopo mais amplo. Já a SMALIRIS possui um objetivo mais específico, voltado à
+relação entre manifesto, componentes exportados, código Smali, fluxo de dados e
+comunicação entre componentes.
+
+\subsection{Diferenças de escopo em relação ao AndroBugs}
+\label{subsec:escopo-androbugs}
+
+A execução do AndroBugs Framework produziu 1.569 registros
+de vetores de análise, distribuídos entre os três grupos
+que compõem o corpus. A distribuição desses registros
+por nível de severidade é apresentada na
+Tabela~\ref{tab:vetores-androbugs}.
+
+\begin{table}[H]
+    \centering
+    \caption{Distribuição dos vetores de análise do AndroBugs
+    por grupo do corpus.}
+    \label{tab:vetores-androbugs}
+    \small
+    \begin{tabular}{lrrrrr}
+        \toprule
+        \textbf{Grupo} &
+        \textbf{Critical} &
+        \textbf{Warning} &
+        \textbf{Notice} &
+        \textbf{Info} &
+        \textbf{Total} \\
+        \midrule
+        Aplicações reais & 19 & 26 & 55 & 424 & 524 \\
+        Aplicações vulneráveis & 30 & 30 & 51 & 414 & 525 \\
+        DroidBench & 10 & 14 & 13 & 483 & 520 \\
+        \midrule
+        Total & 59 & 70 & 119 & 1.321 & 1.569 \\
+        \bottomrule
+    \end{tabular}
+
+    \par\small Fonte: Elaborado pela autora (2026).
+\end{table}
+
+Dos 1.569 registros produzidos, 1.321 (84,19\%)
+foram classificados como informativos, enquanto os
+248 registros restantes (15,81\%) foram distribuídos
+entre os níveis \textit{Critical}, \textit{Warning}
+e \textit{Notice}.
+
+Esses resultados evidenciam a necessidade de distinguir
+a quantidade de verificações registradas pela ferramenta
+da quantidade de condições de risco efetivamente
+identificadas.
+
+A presença de um vetor de análise pode indicar uma
+configuração relevante para a segurança, a utilização
+de determinada API ou a ocorrência de um padrão de
+código. Entretanto, essas evidências não necessariamente
+demonstram que uma entrada externa não confiável alcança
+uma operação sensível.
+
+Por exemplo, o vetor \texttt{DEBUGGABLE} possui correspondência conceitual com a categoria de aplicação depurável, enquanto os vetores de componentes exportados podem adotar critérios distintos de exposição e proteção. A presença de chamadas de APIs sensíveis também não equivale à confirmação de fluxo de dados. Assim, não foram atribuídos verdadeiros ou falsos positivos e negativos ao AndroBugs nesta avaliação complementar.
+
+Dessa forma, a quantidade de vetores produzidos pelo
+AndroBugs não pode ser comparada diretamente à quantidade
+de achados da SMALIRIS ou do MobSF, uma vez que as
+ferramentas possuem diferentes critérios de identificação,
+classificação e apresentação dos resultados.
+
+\section{Comparação das configurações de ablação}
+\label{sec:ablacao}
+
+As maiores diferenças entre as ferramentas foram encontradas nas categorias
+que dependem da inspeção do código. A SMALIRIS classifica os argumentos das
+operações sensíveis como externos, provenientes da interface, constantes ou
+desconhecidos. Quando um argumento é identificado como constante, a ferramenta
+não mantém uma correlação com uma entrada externa. Quando a origem permanece
+desconhecida, a confiança do resultado é reduzida.
+
+Com essa estratégia, a SMALIRIS identificou os cinco casos de risco de injeção SQL, três dos cinco casos de URL não confiável em \textit{WebView} e o único caso de execução de comandos presente no gabarito, todos sustentados por fluxos externos confirmados. Nessas categorias, a ferramenta não apresentou falsos positivos, enquanto o MobSF apresentou nove na categoria de SQL. Por outro lado, quando o fluxo não foi confirmado, como nos dois casos de \textit{WebView} discutidos na Seção~\ref{subsec:erros-smaliris}, a condição de risco deixou de ser contabilizada. Ainda assim, a análise de fluxo de dados não substitui uma análise completa do código ou a revisão humana. Para comparar as configurações de análise, foi realizado um experimento de ablação.
+
+Para avaliar a configuração de ablação, a SMALIRIS foi executada novamente sobre o corpus com essa etapa desativada (configuração C2), conforme descrito na Seção~\ref{subsec:desenho-experimento}. As duas execuções da SMALIRIS produziram relatórios para os 30 APKs, sem falhas. A Tabela~\ref{tab:ablacao-geral} apresenta os resultados das três configurações sobre as 300 decisões.
+
+\begin{table}[H]
+    \centering
+    \caption{Resultados gerais das três configurações.}
+    \label{tab:ablacao-geral}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lrrrrrrrr}
+        \toprule
+        \textbf{Configuração} & \textbf{VP} & \textbf{FP} & \textbf{FN} & \textbf{VN} & \textbf{Precisão} & \textbf{Revocação} & \textbf{F1} & \textbf{Acurácia} \\
+        \midrule
+        C1 -- SMALIRIS completa & 106 & 0 & 19 & 175 & 100,00\% & 84,80\% & 91,77\% & 93,67\% \\
+        C2 -- SMALIRIS sem fluxo & 107 & 5 & 18 & 170 & 95,54\% & 85,60\% & 90,30\% & 92,33\% \\
+        C3 -- MobSF & 98 & 9 & 27 & 166 & 91,59\% & 78,40\% & 84,48\% & 88,00\% \\
+        \bottomrule
+    \end{tabular}%
+    }
+
+    \par\small Fonte: Elaborado pela autora (2026).
+\end{table}
+
+Nas sete categorias de manifesto, C1 e C2 produziram classificações idênticas, como esperado, pois essas categorias não dependem do rastreamento de fluxo de dados. As diferenças entre as duas configurações concentram-se, portanto, nas categorias de código, apresentadas na Tabela~\ref{tab:ablacao-codigo}.
+
+\begin{table}[H]
+    \centering
+    \caption{Resultados das três configurações nas categorias de código (90 decisões).}
+    \label{tab:ablacao-codigo}
+    \small
+    \begin{tabular}{lrrrrrrr}
+        \toprule
+        \textbf{Configuração} & \textbf{VP} & \textbf{FP} & \textbf{FN} & \textbf{VN} & \textbf{Precisão} & \textbf{Revocação} & \textbf{F1} \\
+        \midrule
+        C1 -- SMALIRIS completa & 9 & 0 & 2 & 79 & 100,00\% & 81,82\% & 90,00\% \\
+        C2 -- SMALIRIS sem fluxo & 10 & 5 & 1 & 74 & 66,67\% & 90,91\% & 76,92\% \\
+        C3 -- MobSF & 4 & 9 & 7 & 70 & 30,77\% & 36,36\% & 33,33\% \\
+        \bottomrule
+    \end{tabular}
+
+    \par\small Fonte: Elaborado pela autora (2026).
+\end{table}
+
+Nas categorias de código, C2 obteve medida F1 de 76,92\% contra 33,33\% do MobSF. C1 apresentou cinco falsos positivos a menos que C2, distribuídos entre dois de execução de comandos, em \path{InsecureBankv2.apk} e \path{MSTG-Android-Kotlin.apk}, e três de injeção SQL, em \path{ch.blinkenlights.android.vanilla_13200.apk}, \path{de.baumann.browser_159.apk} e \path{de.danoeh.antennapod_3120295.apk}. Em contrapartida, C1 deixou de identificar o caso de URL não confiável em \textit{WebView} de \path{de.baumann.browser_159.apk}, que C2 identificou pelo alcance estático, pois o fluxo não foi confirmado no caminho analisado (Seção~\ref{subsec:erros-smaliris}). Essa variação reúne os efeitos do rastreamento, da modelagem de IPC e da regra de classificação do comparador.
+
+\section{Testes estatísticos}
+\label{sec:testes-hipotese}
+
+A Tabela~\ref{tab:testes-hipotese} apresenta os resultados do teste de McNemar descrito na Seção~\ref{subsec:analise-estatistica}.
+
+\begin{table}[H]
+    \centering
+    \caption{Resultados do teste de McNemar.}
+    \label{tab:testes-hipotese}
+    \small
+    \begin{tabular}{llrrr}
+        \toprule
+        \textbf{Comparação} & \textbf{Recorte} & \textbf{Só a 1ª acerta} & \textbf{Só a 2ª acerta} & \textbf{$p$} \\
+        \midrule
+        C1 $\times$ C3 & Geral (300 decisões) & 21 & 4 & $< 0{,}001$ \\
+        C1 $\times$ C2 & Código (90 decisões) & 5 & 1 & 0,219 \\
+        \bottomrule
+    \end{tabular}
+
+    \par\small Fonte: Elaborado pela autora (2026).
+\end{table}
+
+Na comparação entre a SMALIRIS completa e o MobSF, das 300 decisões, 21 foram classificadas corretamente apenas pela SMALIRIS e quatro apenas pelo MobSF. O teste indicou diferença estatisticamente significativa ($p < 0{,}001$). Com o ajuste de Holm para as duas comparações, o valor de $p$ foi 0,00182, inferior a 0,05. A interpretação considera o agrupamento das decisões por APK.
+
+Na comparação entre C1 e C2 nas categorias de código, houve apenas seis decisões discordantes: cinco favoráveis a C1 e uma favorável a C2. O teste não indicou diferença estatisticamente significativa ($p = 0{,}219$). A diferença observada aponta na direção esperada, com redução de falsos positivos, mas seis casos não são suficientes para afirmá-la. Esse resultado deve ser lido como falta de evidência suficiente, e não como evidência de que o rastreamento de fluxo de dados não tenha efeito.
+
+\section{Resultados por versão do Android}
+\label{sec:resultados-sdk}
+
+A Tabela~\ref{tab:resultados-sdk} apresenta a medida F1 das categorias de manifesto por faixa de \texttt{targetSdkVersion}. Como C1 e C2 são idênticas nesse escopo, apenas C1 é apresentada.
+
+\begin{table}[H]
+    \centering
+    \caption[F1 das categorias de manifesto por versão alvo]{Medida F1 nas categorias de manifesto por faixa de \texttt{targetSdkVersion}.}
+    \label{tab:resultados-sdk}
+    \small
+    \begin{tabular}{lrrr}
+        \toprule
+        \textbf{Faixa de \texttt{targetSdkVersion}} & \textbf{APKs} & \textbf{SMALIRIS (C1)} & \textbf{MobSF (C3)} \\
+        \midrule
+        Até 27 & 13 & 80,60\% & 68,85\% \\
+        28 a 30 & 4 & 96,00\% & 100,00\% \\
+        31 ou superior & 13 & 97,48\% & 99,17\% \\
+        \bottomrule
+    \end{tabular}
+
+    \par\small Fonte: Elaborado pela autora (2026).
+\end{table}
+
+As duas ferramentas apresentaram desempenho inferior nas aplicações com \texttt{targetSdkVersion} igual ou inferior a 27. Nessa faixa, a SMALIRIS obteve medida F1 de 80,60\% e o MobSF, de 68,85\%, contra valores acima de 96\% para a SMALIRIS e de 99\% para o MobSF nas faixas mais recentes. Os 13 falsos negativos da SMALIRIS nessa faixa correspondem exatamente aos casos de tráfego em texto claro permitido pelo comportamento padrão da plataforma, que nenhuma das ferramentas infere (Seção~\ref{subsec:erros-smaliris}). O MobSF teve ainda falsos negativos de \textit{Activity} exportada, o que explica sua medida F1 mais baixa nessa faixa. Nas faixas de 28 a 30 e de 31 ou superior, o MobSF obteve resultado ligeiramente superior, pois identificou os casos declarados no \textit{Network Security Config}, que a SMALIRIS não interpreta. A faixa de 28 a 30 reúne apenas quatro aplicações, o que limita conclusões sobre ela.
+
+Esses resultados respondem, em parte, à questão sobre a aplicabilidade da ferramenta a diferentes versões do Android. A análise do código Smali independe da versão da plataforma, mas a interpretação de parte das configurações do manifesto depende da versão alvo declarada pela aplicação. A queda de desempenho nas versões mais antigas não decorre de uma incompatibilidade da ferramenta, mas da ausência de regras que considerem o comportamento padrão de cada versão, cuja implementação é apontada como trabalho futuro.
+
+
+\section{Resultados complementares da reAVS}
+\label{sec:resultados-reavs}
+
+\begin{table}[htbp]
+\centering
+\caption{Execuções principais da reAVS por modo.}
+\label{tab:operacao-reavs}
+\begin{tabular}{lrr}
+\toprule
+Indicador & Fast & Deep D3\\
+\midrule
+APKs submetidos & 30 & 30\\
+Relatórios válidos & 30 & 29\\
+Válidos com aviso de iterações & 0 & 15\\
+Timeouts & 0 & 1\\
+Cobertura operacional & 100,00\% & 96,67\%\\
+Tempo total das concluídas (s) & 1.201,30 & 2.295,47\\
+Mediana das concluídas (s) & 20,95 & 46,36\\
+Maior RSS amostrado das concluídas (MiB) & 2.048,76 & 3.664,39\\
+Achados nativos nos relatórios & 110 & 108\\
+\bottomrule
+\end{tabular}
+\par\small Fonte: registros da rodada principal da reAVS.
+\end{table}
+
+A Tabela~\ref{tab:operacao-reavs} considera uma tentativa por APK e modo. Os 59 relatórios válidos incluem os 15 com aviso de limite de iterações. As contagens de achados refletem as regras nativas da ferramenta. O Feeder em Deep D3 ficou fora dos resumos das análises concluídas. No histórico das duas retentativas suplementares, o limite configurado era de 1.800 segundos. Para a primeira, o registro histórico informa 21.138 segundos decorridos. A causa dessa discrepância permanece indeterminada. Para a segunda, o monitor preservado registrou 1.800,234 segundos, 6.850 amostras e término por timeout. Há um único arquivo de monitoramento na pasta das retentativas. Nenhuma delas produziu relatório e os registros não permitem diagnosticar esgotamento de memória.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Correspondência das categorias do catálogo original com a reAVS.}
+\label{tab:matriz-reavs}
+\begin{tabularx}{\linewidth}{l l X}
+\toprule
+Categoria & Fast e Deep D3 & Evidência ou limite\\
+\midrule
+Depuração & Sem equivalência & Falta um indicador nativo equivalente.\\
+Atividade exportada & Parcial & Exportação inferida e cobertura dos aliases.\\
+Serviço exportado & Parcial & Origem explícita ou inferida indistinta.\\
+Receptor exportado & Parcial & Origem explícita ou inferida indistinta.\\
+Provider exportado & Condicionada & Testemunha explícita no inventário.\\
+Deep link navegável & Condicionada & Mesmo filtro e controle de cobertura.\\
+Tráfego em texto claro & Sem equivalência & Política efetiva de rede sem indicador correspondente.\\
+Injeção SQL & Parcial & Fontes, argumentos e critérios de alerta próprios.\\
+URL em WebView & Parcial & Evidência de entrada e alcance do destino distintos.\\
+Execução de comandos & Parcial & Escopo do rastreamento e condição de emissão distintos.\\
+\bottomrule
+\end{tabularx}
+\par\small Fonte: catálogo comparativo, código e relatórios nativos.
+\end{table}
+
+A Tabela~\ref{tab:matriz-reavs} toma como referência as definições usadas por C1 e pelo comparador original. Nenhuma das duas categorias selecionadas ingressou por equivalência direta. Nas categorias com correspondência parcial ou sem equivalência estabelecida, a exclusão expressa uma diferença de definição ou de evidência. Essas categorias não receberam decisões negativas por exclusão.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Resultados nas 58 decisões comuns de manifesto.}
+\label{tab:pareada-reavs}
+\begin{tabular}{lrrr}
+\toprule
+Indicador & C1 (SMALIRIS) & C4 (Fast) & C5 (Deep D3)\\
+\midrule
+VP & 17 & 17 & 17\\
+FP & 0 & 0 & 0\\
+FN & 0 & 0 & 0\\
+VN & 41 & 41 & 41\\
+Precisão & 100\% & 100\% & 100\%\\
+Revocação & 100\% & 100\% & 100\%\\
+F1 & 100\% & 100\% & 100\%\\
+Acurácia & 100\% & 100\% & 100\%\\
+\bottomrule
+\end{tabular}
+\par\small Fonte: comparador ampliado e gabarito original.
+\end{table}
+
+Na Tabela~\ref{tab:pareada-reavs}, cada configuração recuperou os sete positivos de provider e os dez positivos de deep link, com 22 e 19 negativos, respectivamente. As 58 chaves são um subconjunto das decisões originais. A concordância entre as configurações e com o gabarito descreve somente esse recorte.
+
+Para o MobSF, a consulta às classificações originais nas mesmas chaves também produziu sete VP e 22 VN para providers, dez VP e 19 VN para deep links e nenhum FP ou FN. Essa leitura é descritiva devido à origem indeterminada da exportação e à possível agregação de filtros por componente. Os valores originais de C3 continuam calculados sobre 300 decisões.
+
+\section{Limitações e ameaças à validade}
+\label{sec:limitacoes-experimento}
+
+Os resultados apresentados devem ser interpretados considerando as limitações e as ameaças à validade descritas a seguir. Elas foram organizadas segundo a classificação usual da engenharia de software experimental \cite{wohlin_experimentation_2002}.
+
+\subsection{Validade externa}
+
+\begin{itemize}
+    \item a normalização da reAVS abrange duas categorias selecionadas no corpus estudado e ainda requer validação em aplicações independentes.
+    \item o corpus possui 30 APKs escolhidos de forma intencional e não representa todas as aplicações Android;
+    \item as aplicações deliberadamente vulneráveis e os casos do DroidBench aumentam a presença de comportamentos específicos no corpus, e os casos do DroidBench foram concebidos para avaliar a propagação de dados, e não para representar a distribuição de aplicações reais;
+    \item o corpus não foi construído para medir o efeito de ofuscação, reflexão ou código nativo sobre os resultados;
+    \item dez categorias operacionalizadas pelo catálogo original foram utilizadas nas métricas principais. Portanto, os resultados não representam todas as funcionalidades do MobSF nem todas as da SMALIRIS.
+\end{itemize}
+
+\subsection{Validade de construção}
+
+\begin{itemize}
+    \item a seleção posterior e as diferenças entre inventários restringem a equivalência semântica. A auditoria preservou rótulos com evidência parcial. Uma propriedade declarada no manifesto, por si só, não demonstra explorabilidade.
+    \item o gabarito foi construído pela autora com base no ground truth oficial do DroidBench e na inspeção manual do código Smali e do manifesto dos APKs; nos casos em que houve divergência entre a SMALIRIS e o MobSF, as evidências foram reexaminadas para determinar a rotulagem final, de modo que o gabarito não é totalmente independente das saídas das ferramentas avaliadas;
+    \item quando os resultados das ferramentas divergiam, as evidências eram revisadas para definir a classificação correta. Esse procedimento concentra a revisão nos casos em que as ferramentas discordam e pode influenciar a classificação desses casos;
+    \item as definições das categorias determinam o que é considerado positivo e podem favorecer a lógica de uma das ferramentas. Na categoria de \textit{Activity} exportada, por exemplo, a \textit{Activity} de inicialização com exportação explícita foi contada como positiva, mas não apareceu na lista de componentes obtida do MobSF. Parte dos falsos negativos atribuídos ao MobSF nessa categoria pode, portanto, refletir uma diferença de critério, e não apenas uma falha de detecção;
+    \item nas categorias de código, o critério exige que um valor não confiável alcance a operação sensível, o que corresponde à abordagem da SMALIRIS. O MobSF não apresentou classificações positivas em URL não confiável em \textit{WebView} e em execução de comandos segundo essa definição, o que também reflete a diferença entre os objetivos das ferramentas;
+    \item a conversão do relatório JSON do MobSF para as dez categorias padronizadas utilizou o catálogo de comparação versão 1.3.0, que mapeia chaves nativas do MobSF (como \texttt{android\_cleartext}, \texttt{android\_debug}, \texttt{sqli\_injection} e \texttt{webview\_all}) para as categorias correspondentes;
+    \item nas categorias de código, a SMALIRIS foi considerada positiva apenas quando havia fluxo de dados confirmado, enquanto o MobSF, que não realiza esse rastreamento, foi avaliado pela presença dos alertas correspondentes. Essa diferença decorre da natureza das ferramentas, mas favorece a precisão da SMALIRIS nessas categorias;
+    \item na categoria de tráfego em texto claro, cada ferramenta foi avaliada apenas pelo valor que informa, e o comportamento padrão por versão do Android não foi inferido para nenhuma delas. Os 13 casos dessa natureza foram contabilizados como falsos negativos para as duas ferramentas;
+    \item a regra \texttt{alcance\_estatico}, utilizada para classificar C2, foi definida especificamente para a ablação. Ela exige que um componente exportado alcance a operação sensível pelo grafo de chamadas e, por isso, não contabiliza fluxos que partem de componentes protegidos por permissão. Outra definição de alcance estático poderia produzir resultados diferentes para C2.
+    \item os vetores de análise do AndroBugs Framework possuem critérios de identificação e classificação distintos daqueles utilizados pela SMALIRIS e pelo MobSF. A comparação direta das quantidades de registros ou dos níveis de severidade pode produzir interpretações inadequadas sobre a capacidade de identificação de condições de risco;
+  \end{itemize}
+
+\subsection{Validade interna}
+
+\begin{itemize}
+    \item os avisos de limite de iterações impedem assegurar a convergência em Deep D3. O timeout do Feeder reduz a cobertura. A amostragem do RSS e a anomalia temporal da primeira retentativa limitam a interpretação dos recursos observados.
+    \item problemas de caminhos e de processamento das respostas JSON do MobSF foram corrigidos antes da execução definitiva, e o comparador e o catálogo de comparação possuem versões próprias (1.2.0 e 1.3.0). O catálogo de regras de APIs da SMALIRIS e seu pipeline de análise foram construídos previamente e mantidos inalterados durante os testes finais; contudo, a utilização de APKs do corpus durante fases intermediárias de homologação da ferramenta representa uma limitação de validade interna que pode tornar os resultados otimistas;
+    \item as regras de comparação foram revisadas após uma primeira execução. Na versão anterior do comparador (1.0.1, com o catálogo 1.1.0), a SMALIRIS era classificada como positiva nas categorias de código pela simples menção a operações sensíveis em um candidato, mesmo sem fluxo confirmado, e o comportamento padrão de tráfego em texto claro era inferido apenas para a SMALIRIS. Nessa versão, a SMALIRIS obtinha medida F1 geral de 96,77\%. As regras foram tornadas mais restritivas e simétricas, e todo o experimento foi executado novamente com a SMALIRIS 1.0.1, cuja alteração em relação à versão 1.0.0 afeta apenas a ordem de análise dos pontos de entrada, e não a classificação. Para o experimento de ablação, a ferramenta foi atualizada para a versão 1.1.0, que acrescenta a opção \texttt{-{}-sem-fluxo-dados}. Verificou-se que, sem essa opção, a versão 1.1.0 produz as mesmas 300 decisões da versão 1.0.1;
+    \item na configuração C2, além do rastreamento de fluxo de dados, também deixa de ser executado o modelo de transições IPC, que na implementação atual é calculado pelo mesmo módulo. A diferença entre C1 e C2 reflete, portanto, as mudanças conjuntas nessas duas etapas e na regra do comparador;
+    \item a profundidade máxima de sete níveis do grafo de chamadas foi fixada para todos os APKs e limita o alcance entre os métodos, o que pode causar falsos negativos;
+    \item os tempos foram coletados em uma única execução por APK. Dessa forma, eles não representam uma avaliação definitiva de desempenho.
+    \item a execução do AndroBugs Framework apresentou uma
+ocorrência de extrapolação do limite de tempo e uma
+ocorrência de ausência dos tempos internos de análise.
+Embora os relatórios tenham sido recuperados, essas
+ocorrências limitam a comparação direta dos tempos
+de execução;
+
+\item os valores de SHA-256 apresentados pelo AndroBugs
+Framework divergiram dos valores calculados externamente.
+Para reduzir o impacto dessa divergência sobre a
+identificação das unidades experimentais, foram utilizados
+os resumos criptográficos calculados pelo PowerShell,
+com verificação da integridade dos APKs antes e após
+as análises;
+  \end{itemize}
+
+\subsection{Validade de conclusão}
+
+\begin{itemize}
+    \item as 58 decisões pareadas pertencem a 29 APKs e a duas categorias selecionadas posteriormente. A concordância observada não permite inferir equivalência das ferramentas em outras populações.
+    \item as 300 decisões referem-se aos mesmos 30 APKs avaliados em dez categorias e, portanto, não são observações totalmente independentes. O teste de McNemar trata cada decisão como uma observação, o que pode tornar seus resultados otimistas;
+    \item as categorias de código possuem poucos casos positivos: cinco de injeção SQL, cinco de URL não confiável em \textit{WebView} e um de execução de comandos, totalizando 11. Com um único caso positivo, as métricas da categoria de execução de comandos não são representativas por si só;
+    \item o gabarito possui 175 classificações negativas em 300, o que eleva a acurácia das duas ferramentas. Por esse motivo, a precisão, a revocação e a medida F1 são mais informativas que a acurácia;
+    \item na comparação entre C1 e C2, houve apenas seis decisões discordantes, o que limita a capacidade do teste de detectar diferenças. O resultado não significativo não demonstra que o rastreamento de fluxo de dados não tenha efeito, mas apenas que o corpus não é suficiente para estimá-lo com segurança;
+    \item foram realizados apenas dois testes de McNemar, definidos antes da análise. Outras comparações, como as realizadas por categoria, têm caráter descritivo e não foram submetidas a testes estatísticos.
+\end{itemize}
+
+\subsection{Limitações da análise estática}
+
+\begin{itemize}
+    \item a análise estática pode ser limitada por ofuscação, reflexão, código nativo, carregamento dinâmico, bibliotecas não catalogadas e caminhos não alcançados pelo grafo de chamadas;
+    \item um fluxo de dados identificado pela análise estática não comprova que a vulnerabilidade possa ser explorada durante a execução da aplicação.
+\end{itemize}
+
+
+No recorte complementar, a ausência de discordâncias descreve as 58 decisões observadas. As categorias foram escolhidas posteriormente e cada APK contribui com duas decisões. Esse desenho não permite demonstrar equivalência estatística ou superioridade populacional.
+
+\section{Síntese dos resultados}
+\label{sec:sintese-resultados}
+
+Nas 300 decisões avaliadas, a SMALIRIS apresentou maior concordância com o
+gabarito do que o MobSF, com diferença estatisticamente significativa
+(Seção~\ref{sec:testes-hipotese}). A vantagem concentrou-se nas categorias de
+código. Nas categorias de manifesto, as duas ferramentas tiveram desempenho
+próximo, com melhor resultado do MobSF em tráfego em texto claro.
+
+Nas categorias de código, C1 apresentou cinco falsos positivos a menos e um falso negativo a mais que C2. A diferença envolveu seis decisões discordantes e não foi estatisticamente significativa. A comparação avalia o efeito conjunto das configurações.
+
+A avaliação complementar do AndroBugs evidenciou diferenças na granularidade dos relatórios: dos 1.569 registros, 1.321 eram informativos. Esses resultados ampliam a discussão de escopo, mas não permitem estabelecer superioridade quantitativa entre o AndroBugs e as demais ferramentas.
+
+% =============================================================================
+% CAPÍTULO 6 — CONSIDERAÇÕES FINAIS
+% =============================================================================
+\chapter{Considerações Finais}
+\label{cap:consideracoes}
+
+Este trabalho apresentou a SMALIRIS, uma ferramenta de análise estática de
+aplicações Android que correlaciona o \texttt{AndroidManifest.xml}, o código
+Smali e o rastreamento de fluxo de dados para identificar possíveis
+vulnerabilidades relacionadas à exposição de componentes e à comunicação entre
+aplicações. A ferramenta foi avaliada sobre um corpus de 30 aplicações e dez
+categorias de segurança, em comparação com o MobSF e com uma versão de si mesma
+sem o rastreamento de fluxo de dados. Complementarmente, a execução do AndroBugs Framework gerou relatórios para os 30 APKs e 1.569 registros de vetores de análise. As diferenças de escopo impediram a comparação direta desses totais com os achados das demais ferramentas, e não foram calculadas métricas de classificação para o AndroBugs.
+
+Quanto à pergunta de pesquisa, os resultados indicam que a correlação entre o
+manifesto e o código Smali contribui principalmente para as condições que
+dependem da relação entre uma entrada externa e uma operação sensível. Nas
+categorias que podem ser verificadas apenas no manifesto, a análise do código
+pouco acrescenta, e o desempenho da SMALIRIS foi semelhante ao do MobSF. Nas
+categorias de código, a correlação permitiu identificar condições não
+detectadas pela ferramenta de referência e evitar alertas baseados apenas na
+presença de APIs sensíveis.
+
+A hipótese foi sustentada em parte. A primeira parte, segundo a qual a
+combinação do manifesto com a inspeção do código Smali permite caracterizar
+condições de risco que a análise isolada do manifesto não caracteriza, é
+apoiada pelos resultados, inclusive na configuração sem rastreamento de fluxo.
+A segunda parte, segundo a qual o rastreamento de fluxo de dados reduz falsos
+positivos, é compatível com os resultados, mas não pode ser considerada
+comprovada, pois a diferença envolveu poucas decisões e não foi
+estatisticamente significativa.
+
+Os seis objetivos específicos foram atendidos. Os mecanismos de segurança do
+Android e as ferramentas existentes foram estudados nos
+Capítulos~\ref{cap:referencial} e~\ref{cap:relacionados}; a arquitetura e a
+implementação da SMALIRIS foram descritas no Capítulo~\ref{cap:metodologia}; e
+a avaliação experimental e a comparação com o MobSF, com base em um gabarito de
+referência, foram apresentadas nos Capítulos~\ref{cap:metodologia}
+e~\ref{cap:resultados}. Consequentemente, o objetivo geral foi alcançado,
+dentro do escopo e das limitações discutidos na
+Seção~\ref{sec:limitacoes-experimento}, entre as quais se destacam o tamanho do
+corpus, o pequeno número de casos positivos nas categorias de código e a
+construção do gabarito por uma única avaliadora.
+
+Na investigação posterior da reAVS, C1, Fast e Deep D3 coincidiram com o gabarito nas 58 decisões de duas categorias de manifesto sobre 29 APKs. O resultado depende dos inventários, das regras de normalização e da disponibilidade de relatórios. Uma avaliação independente dessas regras exige outro corpus.
+
+Como trabalhos futuros, destacam-se:
+
+\begin{itemize}
+    \item a ampliação do corpus, especialmente nas categorias de código, e a avaliação sobre aplicações independentes daquelas utilizadas no desenvolvimento da ferramenta;
+    \item a revisão do gabarito por mais de um avaliador, com medida de concordância entre eles;
+    \item a construção de pares de aplicações vulneráveis e corrigidas, para avaliar se a ferramenta diferencia entradas validadas de entradas sem tratamento;
+    \item a interpretação do \textit{Network Security Config} e do comportamento padrão de cada versão do Android, e o suporte a receptores registrados dinamicamente;
+    \item a separação entre o rastreamento de fluxo de dados e o modelo de transições IPC, permitindo avaliá-los isoladamente;
+    \item a realização de testes dinâmicos para investigar a explorabilidade das condições identificadas;
+    \item o registro da SMALIRIS como programa de computador junto ao Instituto Nacional da Propriedade Industrial (INPI) e a submissão dos resultados a um evento científico da área de segurança da informação.
+\end{itemize}
+
+Nos limites do corpus e das categorias avaliadas, a SMALIRIS mostrou potencial
+como instrumento de apoio à revisão de segurança de aplicações Android,
+especialmente na identificação de condições de risco que dependem da
+correlação entre configurações, componentes e operações presentes no código.
+Seus resultados não substituem a revisão manual nem a validação dinâmica das
+condições identificadas.
+
+
+\backmatter
+\bibliography{tcc_exemplo}
+
+\end{document}
